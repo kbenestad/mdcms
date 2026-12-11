@@ -32,7 +32,37 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ---
 
+### A deep link on a GitHub Pages project site loads the wrong base path
+
+**Symptom:** On a project site (`owner.github.io/repo/`), opening a section link such as `/repo/guides` directly, or refreshing it, shows "Page not available". The address bar changes to `/guides`, without `/repo/`. A route that matches no page (for example `/repo/no/such/page`) also shows "Page not available", and the address bar changes to `/no/such/page/#pages/<homepage>`. Reproduced locally with `404.html` redirects and `sample-sites/velox-docs` served under `/repo/`.
+
+**Root cause:** `404.html` redirects to `<base>?_route=<route>`, where `<route>` is relative to the base. `initBasePath()` in `app/index.html` treats `_initialPathname` (the `_route` value) as if it were the full pathname. So it sets `basePath` from the route alone: `/` for `/guides`, and `/no/such/page/` for an unknown route. `navigateTo()` then calls `replaceState()` with that wrong path, and every relative fetch (`pages/*.md`) resolves against it and fails. User/org sites only work for one-segment routes because their base happens to be `/`.
+
+**Fix (not yet done):** When `_route` is present, `_initialPathname` should join the redirect target's pathname with the route (`/repo/` + `guides`). Then `initBasePath()` sees the same path as a direct visit. For a route that matches no page, keep `basePath` at the redirect target and show the "Page not available" message (or the home page — decision pending).
+
+---
+
 ## Fixed in development (not yet released)
+
+### Sites on GitHub Pages show "page not available" for every page
+
+**Symptom:** A site deployed to GitHub Pages from a branch loads its homepage shell, but every content pane shows the "page not available" message. The same site works under `python3 -m http.server`. `/pages/home.md` returns 404, while `/pages/home.html` returns 200. Reported in #40.
+
+**Root cause:** GitHub Pages runs Jekyll unless the site root holds a `.nojekyll` file. Every page mdcms generates starts with YAML front matter, so Jekyll renders it to `.html` and drops the `.md` the renderer fetches. `config.yml`, `nav.yml` and `search.json` have no front matter, so Jekyll copies them unchanged, which hid the cause.
+
+**Fix:** `run_build()` in `mdcms.py` now creates an empty `.nojekyll` in the site root when none exists. `collect_site_files()` already skips dotfiles, so the file does not change the build id.
+
+---
+
+### Section links loop forever on user/org GitHub Pages sites
+
+**Symptom:** On a user or organisation site (`owner.github.io`, no repository path), refreshing a section page or opening a shared link to one, such as `/wmls/standard`, redirects forever between `/wmls/?_route=...` URLs. Top-level paths such as `/home` work. Reported in #41.
+
+**Root cause:** `app/404.html` decided the app base from path depth: on any `*.github.io` host with two or more path segments it took the first segment as a repository name. On a user/org site that first segment is part of the route, so it redirected to `/wmls/`, which also does not exist, and GitHub Pages served `404.html` again with the same result.
+
+**Fix:** `app/404.html` no longer reads the hostname or counts segments. It probes each parent folder of the requested path, deepest first, with a `HEAD` request for `config.yml`, and uses the first folder that has one as the app base (falling back to `/`). This works for user/org sites, project sites and custom domains. The eight `sample-sites/*/404.html` copies are updated to match. `mdcms update` (`update()`) now also replaces the site's `404.html`, so existing sites pick up the fix.
+
+---
 
 ### A PWA site never served updated content to its readers
 
