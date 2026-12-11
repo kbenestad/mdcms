@@ -3715,10 +3715,10 @@ def build(name, path_override):
 )
 @click.option("--force", is_flag=True, help="Re-download index.html even if the site is already current.")
 def update(name, path_override, force):
-    """Update a site's renderer (index.html) and config.yml to the version this CLI ships.
+    """Update a site's renderer (index.html, 404.html) and config.yml to the version this CLI ships.
 
     Downloads the current app/index.html and overwrites the site's copy (keeping
-    its existing <title>). Then appends any config.yml keys the template has
+    its existing <title>), and overwrites 404.html the same way. Then appends any config.yml keys the template has
     gained since the site was last updated — new optional features, added
     verbatim (active or commented-out, exactly as the template declares them) —
     without touching a single key, value, or comment the site already has.
@@ -3766,6 +3766,13 @@ def update(name, path_override, force):
         new_html = _http_get(f"{TEMPLATE_BASE_URL}/index.html").decode("utf-8")
     index_file.write_text(new_html, encoding="utf-8")
     click.echo("  index.html")
+
+    if root:
+        new_404 = (root / "app" / "404.html").read_bytes()
+    else:
+        new_404 = _http_get(f"{TEMPLATE_BASE_URL}/404.html")
+    (site_path / "404.html").write_bytes(new_404)
+    click.echo("  404.html")
 
     cfg = read_config(site_path)
     if cfg.get("sitename"):

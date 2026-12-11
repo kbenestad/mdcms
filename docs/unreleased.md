@@ -10,7 +10,7 @@ Changes merged into `development` that have not yet been released to `main`.
 - **Turning `pwa: no` back off now clears the caches** the worker had filled, instead of only unregistering it.
 - **Non-PWA sites refresh reliably too.** Content is fetched with revalidation when no service worker is present, so a host's own `Cache-Control` (GitHub Pages sends `max-age=600`) can't keep showing a reader content the server has already replaced.
 - **GitHub Pages no longer hides every page.** `mdcms build` now writes an empty `.nojekyll` to the site root, so GitHub Pages stops running Jekyll, which turned every `pages/*.md` into `.html` and broke the renderer (#40).
-- **Section links work on user/org GitHub Pages sites.** `404.html` now finds the app root by checking which parent folder holds `config.yml`, instead of guessing from path depth, which looped forever on `owner.github.io/<section>/<page>` (#41). Existing sites: copy the new `404.html` from `app/` into the site root, because `mdcms update` does not replace it.
+- **Section links work on user/org GitHub Pages sites.** `404.html` now finds the app root by checking which parent folder holds `config.yml`, instead of guessing from path depth, which looped forever on `owner.github.io/<section>/<page>` (#41). `mdcms update` now also replaces `404.html`, so existing sites get the fix.
 
 ## Features
 
