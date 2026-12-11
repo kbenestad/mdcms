@@ -1074,6 +1074,13 @@ def run_build(site_path: Path):
 
     _patch_html_title(site_path, cfg.get("sitename", ""))
 
+    # GitHub Pages runs Jekyll unless .nojekyll exists. Jekyll renders every
+    # front-matter .md to .html and drops the .md the renderer fetches.
+    nojekyll = site_path / ".nojekyll"
+    if not nojekyll.exists():
+        nojekyll.touch()
+        click.echo("  Wrote .nojekyll")
+
     # Fingerprint the finished site (nav.yml, search.json and the <title> patch are
     # all already written above) so site-version.json and the service worker agree
     # on one build id.

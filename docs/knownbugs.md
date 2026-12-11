@@ -34,6 +34,26 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
+### Sites on GitHub Pages show "page not available" for every page
+
+**Symptom:** A site deployed to GitHub Pages from a branch loads its homepage shell, but every content pane shows the "page not available" message. The same site works under `python3 -m http.server`. `/pages/home.md` returns 404, while `/pages/home.html` returns 200. Reported in #40.
+
+**Root cause:** GitHub Pages runs Jekyll unless the site root holds a `.nojekyll` file. Every page mdcms generates starts with YAML front matter, so Jekyll renders it to `.html` and drops the `.md` the renderer fetches. `config.yml`, `nav.yml` and `search.json` have no front matter, so Jekyll copies them unchanged, which hid the cause.
+
+**Fix:** `run_build()` in `mdcms.py` now creates an empty `.nojekyll` in the site root when none exists. `collect_site_files()` already skips dotfiles, so the file does not change the build id.
+
+---
+
+### Section links loop forever on user/org GitHub Pages sites
+
+**Symptom:** On a user or organisation site (`owner.github.io`, no repository path), refreshing a section page or opening a shared link to one, such as `/wmls/standard`, redirects forever between `/wmls/?_route=...` URLs. Top-level paths such as `/home` work. Reported in #41.
+
+**Root cause:** `app/404.html` decided the app base from path depth: on any `*.github.io` host with two or more path segments it took the first segment as a repository name. On a user/org site that first segment is part of the route, so it redirected to `/wmls/`, which also does not exist, and GitHub Pages served `404.html` again with the same result.
+
+**Fix:** `app/404.html` no longer reads the hostname or counts segments. It probes each parent folder of the requested path, deepest first, with a `HEAD` request for `config.yml`, and uses the first folder that has one as the app base (falling back to `/`). This works for user/org sites, project sites and custom domains. The eight `sample-sites/*/404.html` copies are updated to match. Existing sites keep their old `404.html` until it is copied over, because `mdcms update` only replaces `index.html`.
+
+---
+
 ### A PWA site never served updated content to its readers
 
 **Symptom:** With `pwa: yes`, a visitor who had been to the site before kept seeing the version of every page they saw the first time. Rebuilding and redeploying changed nothing for them: edited pages showed their old text, new pages 404'd or were missing from the nav, and a plain reload did not help. Only clearing site data or unregistering the service worker by hand brought the site up to date. Readers on a desktop browser were affected exactly as much as readers who had installed the PWA — "PWA enabled" effectively froze the site for everyone who had already loaded it once.
