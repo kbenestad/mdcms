@@ -12,17 +12,29 @@
     var search = window.location.search;
     var hash = window.location.hash;
 
-    // On GitHub Pages project sites the app lives at /repo-name/, so we keep
-    // that prefix and only encode the segment after it.
-    var parts = path.split('/');
-    var isGhPages = window.location.hostname.endsWith('.github.io') && parts.length > 2;
-    var base = isGhPages ? '/' + parts[1] + '/' : '/';
-    var route = '/' + parts.slice(isGhPages ? 2 : 1).join('/');
+    // The app root is the deepest folder on this path that holds config.yml.
+    // A path's depth alone can't tell a project site (owner.github.io/repo/)
+    // from a user/org site (owner.github.io/) with a nested route, so probe.
+    var parts = path.split('/').slice(1, -1);
+    var candidates = [];
+    for (var i = parts.length; i > 0; i--) {
+      candidates.push('/' + parts.slice(0, i).join('/') + '/');
+    }
 
-    var qs = '_route=' + encodeURIComponent(route);
-    if (search) qs += '&' + search.slice(1);
+    function go(base) {
+      var route = '/' + path.slice(base.length);
+      var qs = '_route=' + encodeURIComponent(route);
+      if (search) qs += '&' + search.slice(1);
+      window.location.replace(window.location.origin + base + '?' + qs + hash);
+    }
 
-    window.location.replace(window.location.origin + base + '?' + qs + hash);
+    function probe(i) {
+      if (i >= candidates.length) return go('/');
+      fetch(candidates[i] + 'config.yml', { method: 'HEAD', cache: 'no-store' })
+        .then(function (r) { r.ok ? go(candidates[i]) : probe(i + 1); })
+        .catch(function () { probe(i + 1); });
+    }
+    probe(0);
   })();
 </script>
 </head>
