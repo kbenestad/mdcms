@@ -32,7 +32,27 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ---
 
+### `font-body` / `font-title` in `config.yml` are ignored when the theme sets a font
+
+**Symptom:** Setting `font-body:` or `font-title:` in `config.yml` has no effect on a site whose theme file also sets that font. The starter `theme.yml` and the library themes set `font-body` and `font-heading`, so on a default site the `config.yml` values are never used. `docs/reference-config.md` says the opposite: "Values here apply on top of theme.yml." Reproduced: `config.yml` `font-body: "bunny:Lora:400"` with the starter theme gives `--font-body: "Noto Sans", …`.
+
+**Root cause:** `loadFonts()` in `app/index.html` resolves each font as `src['font-body'] || config['font-body']` (and the same for heading and code), where `src` is the theme. The theme value wins whenever it is present; `config.yml` is only a fallback. Same class of defect as the `nav-width`/`main-width` bug fixed below, but in a different function.
+
+**Fix (not yet done):** Decide which file wins. To match the documentation, reverse the precedence in `loadFonts()` to `config[...] || src[...]` for all three fonts (keep the `font-heading` / `font-title` alias), then re-sync the eight `sample-sites/*/index.html`. The alternative is to keep the code and change `docs/reference-config.md` to say `config.yml` fonts are a fallback only.
+
+---
+
 ## Fixed in development (not yet released)
+
+### `nav-width` and `main-width` in `config.yml` are ignored
+
+**Symptom:** Setting `nav-width:` (or `main-width:`) in `config.yml` does not change the sidebar width (or the content column width). The sidebar stays at the theme's value, normally `20em`. The same key in `theme.yml` works. `docs/reference-config.md` says the `config.yml` values "apply on top of theme.yml".
+
+**Root cause:** At start-up `app/index.html` runs `if (activeThemePath) applyThemeYml(themeConfig); else applyConfigTheme();`. Only `applyConfigTheme()` read `config['main-width']` and `config['nav-width']`, and it runs only when `config.yml` has no `theme:` key. The starter `config.yml` sets `theme: theme.yml`, so on a normal site the two keys were never read.
+
+**Fix:** The two `setProperty('--main-width' / '--nav-width', …)` lines moved out of `applyConfigTheme()` to directly after the `applyThemeYml()` / `applyConfigTheme()` branch in the start-up code, so they run in both cases and after the theme. `config.yml` now overrides `theme.yml`; `theme.yml` is the fallback; the CSS default `20em` / `80em` is the last fallback. Checked in a browser for all four theme / no-theme × key / no-key combinations. The eight `sample-sites/*/index.html` copies were re-synced.
+
+---
 
 ### A PWA site never served updated content to its readers
 

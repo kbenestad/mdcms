@@ -2087,7 +2087,6 @@ body.scanlines-active::after {
   }
 
   function applyConfigTheme() {
-    const root = document.documentElement;
     ['light', 'dark'].forEach(mode => {
       const themeConf = config[mode];
       if (!themeConf) return;
@@ -2140,8 +2139,6 @@ body.scanlines-active::after {
       if (modeCSS.length) css += `:root${prefix} { ${modeCSS.join('; ')}; }\n`;
       style.textContent += css;
     });
-    if (config['main-width']) root.style.setProperty('--main-width', config['main-width']);
-    if (config['nav-width']) root.style.setProperty('--nav-width', config['nav-width']);
   }
 
   // ─── Fonts ────────────────────────────────────────────────
@@ -4392,6 +4389,9 @@ function fmtDatetime(dtStr) {
 
       if (activeThemePath) applyThemeYml(themeConfig);
       else applyConfigTheme();
+      // config.yml layout keys apply on top of theme.yml, so they run after either branch.
+      if (config['main-width']) document.documentElement.style.setProperty('--main-width', config['main-width']);
+      if (config['nav-width'])  document.documentElement.style.setProperty('--nav-width',  config['nav-width']);
       defaultLineHeight = getComputedStyle(document.documentElement).getPropertyValue('--line-height-body').trim() || '1.7';
       applyTheme(getInitialTheme());
 
