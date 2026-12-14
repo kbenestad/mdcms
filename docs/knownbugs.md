@@ -44,6 +44,12 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
+_Nothing awaiting release._
+
+---
+
+## Fixed in v0.12.0
+
 ### `nav-width` and `main-width` in `config.yml` are ignored
 
 **Symptom:** Setting `nav-width:` (or `main-width:`) in `config.yml` does not change the sidebar width (or the content column width). The sidebar stays at the theme's value, normally `20em`. The same key in `theme.yml` works. `docs/reference-config.md` says the `config.yml` values "apply on top of theme.yml".
