@@ -47,7 +47,7 @@ import click
 from click.shell_completion import get_completion_class
 import yaml
 
-CLI_VERSION = "0.13.0"
+CLI_VERSION = "0.13.1"
 CLI_RELEASE_DATE = "17 December 2026"
 MIN_SUPPORTED_VERSION = "0.3"
 
