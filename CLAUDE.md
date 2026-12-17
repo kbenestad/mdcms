@@ -263,7 +263,7 @@ The full grammar is `posts-created-<order>[-<modifier>]` — order `chronologica
 |---|---|---|---|---|
 | `build` | `ubuntu-22.04` | amd64 | binary + `mdcms.deb` (PyInstaller + fpm) | `linux/amd64/` |
 | `build` | `ubuntu-22.04-arm` | arm64 (Raspberry Pi) | binary + `mdcms.deb` (native ARM64 build) | `linux/arm64/` |
-| `build` | `macos-14` | Apple Silicon (arm64) | binary | `macos/silicon/` |
+| `build` | `macos-15` | Apple Silicon (arm64) | binary | `macos/silicon/` |
 | `build` | `windows-latest` | amd64 | `mdcms.exe` | `windows/` |
 | `build-intel` | `macos-15-intel` | Intel (x86_64) | binary | `macos/intel/` |
 

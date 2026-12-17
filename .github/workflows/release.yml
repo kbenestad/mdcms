@@ -9,7 +9,7 @@ name: Release binaries
 # Targets:
 #   linux/amd64   — ubuntu-22.04            (binary + .deb)
 #   linux/arm64   — ubuntu-22.04-arm        (binary + .deb)   ← Raspberry Pi 3/4/5 (64-bit OS)
-#   macos/silicon — macos-14 (arm64)        (binary)          ← Apple Silicon
+#   macos/silicon — macos-15 (arm64)        (binary)          ← Apple Silicon
 #   macos/intel   — macos-15-intel (x86_64) (binary)          ← Intel Macs (own job, see below)
 #   windows       — windows-latest          (mdcms.exe)
 #
@@ -59,7 +59,7 @@ jobs:
             deb: true
             deb_arch: arm64
           - target: macos-silicon
-            runner: macos-14
+            runner: macos-15
             dest: macos/silicon
             relname: mdcms-macos-silicon
             deb: false
