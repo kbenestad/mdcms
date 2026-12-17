@@ -5,7 +5,7 @@
 #
 # Licensed under Apache 2.0 licence.
 #
-# CURRENT VERSION: 0.13.0 - 17 December 2026
+# CURRENT VERSION: 0.13.1 - 17 December 2026
 #
 # Copyright 2026 Kristian Benestad
 #
