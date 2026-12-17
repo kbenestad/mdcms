@@ -4279,6 +4279,39 @@ function fmtDatetime(dtStr) {
 
     refreshCategoryBar();
     if (categoriesUse) populateCategoryOptions('');
+    logPageView(file, result.resolvedFile);
+  }
+
+  // ─── Page-view logging (`log-url:` in config.yml) ────────
+  // Posts one JSON line per page view. text/plain keeps it a "simple" request:
+  // no CORS preflight, which Google Apps Script cannot answer. `session` is a
+  // random id kept in sessionStorage: it survives a reload, and closing the
+  // tab ends it. Storing it on the reader's device may need their consent.
+  function logSessionId() {
+    try {
+      let id = sessionStorage.getItem('mdcms-session-id');
+      if (!id) {
+        id = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+        sessionStorage.setItem('mdcms-session-id', id);
+      }
+      return id;
+    } catch (e) { return ''; }
+  }
+  function logPageView(file, resolvedFile) {
+    const url = config['log-url'];
+    if (!url || !navigator.sendBeacon) return;
+    const page = resolvedFile || file;
+    const entry = navData.find(p => p.file === file) || {};
+    const rec = {
+      time: new Date().toISOString(),
+      site: config.sitename || '',
+      page,
+      folder: page.includes('/') ? page.slice(0, page.lastIndexOf('/')) : '',
+      section: entry['section-id'] || '',
+      category: categoriesUse ? (activeCategory || defaultCategoryCode || '') : '',
+      session: logSessionId(),
+    };
+    navigator.sendBeacon(url, new Blob([JSON.stringify(rec)], { type: 'text/plain' }));
   }
 
   // ─── Defaults & routing ──────────────────────────────────
