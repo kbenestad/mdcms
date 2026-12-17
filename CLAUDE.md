@@ -257,19 +257,20 @@ The full grammar is `posts-created-<order>[-<modifier>]` — order `chronologica
 
 ## Release workflow
 
-`.github/workflows/release.yml` triggers on version tags (`v*`) and on manual `workflow_dispatch`. A four-runner `build` matrix plus a separate `build-intel` job:
+`.github/workflows/release.yml` triggers on version tags (`v*`) and on manual `workflow_dispatch`. A three-runner `build` matrix plus a separate `build-intel` job:
 
 | Job | Runner | Arch | Output | Lands in `latest/` |
 |---|---|---|---|---|
 | `build` | `ubuntu-22.04` | amd64 | binary + `mdcms.deb` (PyInstaller + fpm) | `linux/amd64/` |
 | `build` | `ubuntu-22.04-arm` | arm64 (Raspberry Pi) | binary + `mdcms.deb` (native ARM64 build) | `linux/arm64/` |
-| `build` | `macos-15` | Apple Silicon (arm64) | binary | `macos/silicon/` |
 | `build` | `windows-latest` | amd64 | `mdcms.exe` | `windows/` |
-| `build-intel` | `macos-15-intel` | Intel (x86_64) | binary | `macos/intel/` |
+| `build-intel` | `macos-15-intel` | Intel (x86_64) | binary | `macos/intel/` and (copy) `macos/silicon/` |
+
+**No native Apple Silicon build.** `macos-14` was retired (2 Nov 2026) and `macos-15` arm64 jobs were never acquired (capacity), and one cancelled matrix job skips `publish` for every platform — this is why v0.12.0–v0.13.1 published nothing. `publish-intel` copies the Intel binary into `latest/macos/silicon/` too, so that URL and `mdcms upgrade` on Apple Silicon keep working under Rosetta 2; `publish`'s rsync excludes `/macos/silicon/` as well as `/macos/intel/`.
 
 The Linux jobs run on `ubuntu-22.04` (glibc 2.35) rather than the newest runner so the binaries also run on older-glibc systems — notably current Raspberry Pi OS / Debian 12 (glibc 2.36).
 
-**macOS Intel is deliberately outside the matrix.** Intel runner capacity is scarce (`macos-13` was retired in December 2025 and its jobs queue forever; `macos-15-intel` is the last Intel image, supported until Fall 2027), so the Intel build gets its own `build-intel` job and its own `publish-intel` job. `publish` (`needs: build`) therefore never waits on the Intel queue: it commits the four fast binaries into `latest/` on `main` (preserving the existing `latest/macos/intel/` via an rsync exclude) and, on a `v*` tag, creates the GitHub release with those binaries attached. `publish-intel` (`needs: [build-intel, publish]`) then commits the Intel binary into `latest/macos/intel/` and uploads it to the same release (`gh release upload --clobber`) whenever the Intel runner gets around to it. The `latest/` download URLs serve `raw.githubusercontent.com/kbenestad/mdcms/main/latest/...` as documented in `docs/install.md`. The workflow sets `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` to opt into the Node.js 24 runner ahead of the June 2026 forced migration.
+**macOS Intel is deliberately outside the matrix.** Intel runner capacity is scarce (`macos-13` was retired in December 2025 and its jobs queue forever; `macos-15-intel` is the last Intel image, supported until Fall 2027), so the Intel build gets its own `build-intel` job and its own `publish-intel` job. `publish` (`needs: build`) therefore never waits on the Intel queue: it commits the three fast binaries into `latest/` on `main` (preserving the existing `latest/macos/intel/` via an rsync exclude) and, on a `v*` tag, creates the GitHub release with those binaries attached. `publish-intel` (`needs: [build-intel, publish]`) then commits the Intel binary into `latest/macos/intel/` and uploads it to the same release (`gh release upload --clobber`) whenever the Intel runner gets around to it. The `latest/` download URLs serve `raw.githubusercontent.com/kbenestad/mdcms/main/latest/...` as documented in `docs/install.md`. The workflow sets `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` to opt into the Node.js 24 runner ahead of the June 2026 forced migration.
 
 Because `publish` and `publish-intel` push to `main`, the repo's **Actions → Workflow permissions** must be **Read and write**, and any branch protection on `main` must permit the `github-actions[bot]` push.
 

@@ -9,8 +9,8 @@ name: Release binaries
 # Targets:
 #   linux/amd64   — ubuntu-22.04            (binary + .deb)
 #   linux/arm64   — ubuntu-22.04-arm        (binary + .deb)   ← Raspberry Pi 3/4/5 (64-bit OS)
-#   macos/silicon — macos-15 (arm64)        (binary)          ← Apple Silicon
-#   macos/intel   — macos-15-intel (x86_64) (binary)          ← Intel Macs (own job, see below)
+#   macos/intel   — macos-15-intel (x86_64) (binary)          ← all Macs (own job, see below)
+#   macos/silicon — copy of the Intel binary (runs on Apple Silicon via Rosetta 2)
 #   windows       — windows-latest          (mdcms.exe)
 #
 # The Linux jobs run on 22.04 (glibc 2.35) rather than the newest runner so the
@@ -24,6 +24,12 @@ name: Release binaries
 # its own publish-intel job, so `publish` — which commits latest/ and creates
 # the GitHub release — only waits for the fast builds. publish-intel appends
 # the Intel binary to latest/ and the release whenever it completes.
+#
+# There is no native Apple Silicon build: GitHub's arm64 macOS runners were
+# retired (macos-14) or never picked the job up (macos-15, capacity), and a
+# cancelled matrix job skips publish for every platform. publish-intel also
+# copies the Intel binary to latest/macos/silicon/, so that download URL and
+# `mdcms upgrade` on Apple Silicon Macs keep working under Rosetta 2.
 
 on:
   push:
@@ -58,11 +64,6 @@ jobs:
             relname: mdcms-linux-arm64
             deb: true
             deb_arch: arm64
-          - target: macos-silicon
-            runner: macos-15
-            dest: macos/silicon
-            relname: mdcms-macos-silicon
-            deb: false
           - target: windows-amd64
             runner: windows-latest
             dest: windows
@@ -259,14 +260,14 @@ jobs:
           pattern: dist-*
           merge-multiple: true
 
-      # Refresh everything except macos/intel — that binary is published by the
+      # Refresh everything except macos/ — those binaries are published by the
       # separate publish-intel job, and the previously released one must survive
       # this refresh so its download URL keeps working in the meantime.
       - name: Update latest/ tree
         shell: bash
         run: |
           mkdir -p latest
-          rsync -a --delete --exclude '/macos/intel/' artifacts/latest/ latest/
+          rsync -a --delete --exclude '/macos/intel/' --exclude '/macos/silicon/' artifacts/latest/ latest/
           echo "latest/ now contains:"
           find latest -type f | sort
 
@@ -337,9 +338,11 @@ jobs:
         run: |
           mkdir -p latest/macos/intel
           cp artifacts/latest/macos/intel/mdcms latest/macos/intel/mdcms
+          mkdir -p latest/macos/silicon
+          cp artifacts/latest/macos/intel/mdcms latest/macos/silicon/mdcms
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add latest/macos/intel
+          git add latest/macos/intel latest/macos/silicon
           if git diff --staged --quiet; then
             echo "Nothing to commit."
           else
