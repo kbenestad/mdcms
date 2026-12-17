@@ -4284,9 +4284,10 @@ function fmtDatetime(dtStr) {
 
   // ─── Page-view logging (`log-url:` in config.yml) ────────
   // Posts one JSON line per page view. text/plain keeps it a "simple" request:
-  // no CORS preflight, which Google Apps Script cannot answer. No visitor id
-  // unless `log-visitor-id: yes` — a stored id is personal data (GDPR) and
-  // needs the reader's consent.
+  // no CORS preflight, which Google Apps Script cannot answer. `session` is a
+  // random id held only in memory: nothing is written to the reader's device,
+  // and a reload or a new tab starts a new session.
+  const logSessionId = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
   function logPageView(file, resolvedFile) {
     const url = config['log-url'];
     if (!url || !navigator.sendBeacon) return;
@@ -4299,15 +4300,8 @@ function fmtDatetime(dtStr) {
       folder: page.includes('/') ? page.slice(0, page.lastIndexOf('/')) : '',
       section: entry['section-id'] || '',
       category: categoriesUse ? (activeCategory || defaultCategoryCode || '') : '',
+      session: logSessionId,
     };
-    if (configFlag('log-visitor-id', false)) {
-      let id = safeStorage.get('mdcms-visitor-id');
-      if (!id) {
-        id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
-        safeStorage.set('mdcms-visitor-id', id);
-      }
-      rec.visitor = id;
-    }
     navigator.sendBeacon(url, new Blob([JSON.stringify(rec)], { type: 'text/plain' }));
   }
 

@@ -194,18 +194,17 @@ log-url: "https://example.org/mdcms-log"
                                # Optional. On every page view the renderer POSTs one JSON
                                # record to this URL (navigator.sendBeacon, text/plain, so
                                # no CORS preflight). Not set: nothing is sent.
-log-visitor-id: no             # Optional. yes adds a random id kept in the reader's
-                               # localStorage. Default: no.
 ```
 
 The record:
 
 ```json
 {"time": "2026-12-17T09:52:50Z", "site": "My Docs", "page": "pages/guides/start.nb.md",
- "folder": "pages/guides", "section": "guides", "category": "nb"}
+ "folder": "pages/guides", "section": "guides", "category": "nb",
+ "session": "3f6c0a52-…"}
 ```
 
-`page` is the file actually shown, so it carries the category suffix. `folder` is its directory. `section` is the page's `section-id`. `category` is the active category (empty when categories are off).
+`page` is the file actually shown, so it carries the category suffix. `folder` is its directory. `section` is the page's `section-id`. `category` is the active category (empty when categories are off). `session` is a random id that groups the views of one visit: the renderer keeps it in memory only, so a reload or a new tab starts a new session and nothing is stored on the reader's device.
 
 **Receiver.** `tools/log_receiver.py` is a standard-library Python script that appends each record to a CSV file. Run it on your own server behind an HTTPS reverse proxy:
 
@@ -215,7 +214,7 @@ python3 tools/log_receiver.py --port 8090 --file pageviews.csv
 
 Open the CSV in any spreadsheet and filter on `folder`, `section` or `category`. The receiver does not store IP addresses.
 
-**Privacy.** The default record holds no personal data. `log-visitor-id: yes` stores a persistent id on the reader's device and sends it with each view. Under GDPR that id is personal data, and storing it needs the reader's consent (ePrivacy rules; in Norway, ekomloven §3-15). Tell readers in your privacy notice before you turn it on.
+**Privacy.** The record holds no name, IP address or persistent id. The `session` id still lets you link the pages one reader saw in one visit, so treat the log as pseudonymous data under GDPR: say in your privacy notice that you log page views, keep the CSV only as long as you need it, and do not join it with data that identifies people. Because the id is never written to cookies or storage, the cookie-consent rule (ePrivacy; in Norway ekomloven §3-15) is less likely to apply, but check with your own data-protection adviser.
 
 ---
 

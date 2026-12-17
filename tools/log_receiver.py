@@ -14,7 +14,7 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-FIELDS = ["time", "site", "page", "folder", "section", "category", "visitor"]
+FIELDS = ["time", "site", "page", "folder", "section", "category", "session"]
 MAX_BODY = 4096
 
 
