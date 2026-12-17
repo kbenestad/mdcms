@@ -66,6 +66,11 @@ offline-message: "This page is not available offline. Connect to the internet an
 #   en: "Last updated"
 #   nb: "Sist oppdatert"
 
+# log-url: "https://example.org/mdcms-log"   # POST one JSON record per page view
+#                            # (time, site, page, folder, section, category) to this URL.
+# log-visitor-id: no         # yes adds a random per-browser id. That is personal data
+#                            # under GDPR: get the reader's consent first.
+
 # ──────────────────────────────────
 # Reusable callout messages (optional)
 # ──────────────────────────────────

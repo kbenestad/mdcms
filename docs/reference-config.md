@@ -187,6 +187,38 @@ The button works with or without `pwa: yes`. With a service worker it tells the 
 
 ---
 
+## Page-view logging
+
+```yaml
+log-url: "https://example.org/mdcms-log"
+                               # Optional. On every page view the renderer POSTs one JSON
+                               # record to this URL (navigator.sendBeacon, text/plain, so
+                               # no CORS preflight). Not set: nothing is sent.
+log-visitor-id: no             # Optional. yes adds a random id kept in the reader's
+                               # localStorage. Default: no.
+```
+
+The record:
+
+```json
+{"time": "2026-12-17T09:52:50Z", "site": "My Docs", "page": "pages/guides/start.nb.md",
+ "folder": "pages/guides", "section": "guides", "category": "nb"}
+```
+
+`page` is the file actually shown, so it carries the category suffix. `folder` is its directory. `section` is the page's `section-id`. `category` is the active category (empty when categories are off).
+
+**Receiver.** `tools/log_receiver.py` is a standard-library Python script that appends each record to a CSV file. Run it on your own server behind an HTTPS reverse proxy:
+
+```bash
+python3 tools/log_receiver.py --port 8090 --file pageviews.csv
+```
+
+Open the CSV in any spreadsheet and filter on `folder`, `section` or `category`. The receiver does not store IP addresses.
+
+**Privacy.** The default record holds no personal data. `log-visitor-id: yes` stores a persistent id on the reader's device and sends it with each view. Under GDPR that id is personal data, and storing it needs the reader's consent (ePrivacy rules; in Norway, ekomloven §3-15). Tell readers in your privacy notice before you turn it on.
+
+---
+
 ## Categories
 
 Categories allow one site to serve multiple language or audience variants of the same content. Each page can have a variant per category using the filename suffix convention (`page.nb.md` for Norwegian).
