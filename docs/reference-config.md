@@ -212,7 +212,7 @@ The record:
 python3 tools/log_receiver.py --port 8090 --file pageviews.csv
 ```
 
-Open the CSV in any spreadsheet and filter on `folder`, `section` or `category`. The receiver does not store IP addresses.
+Open the CSV in any spreadsheet and filter on `folder`, `section` or `category`. The receiver does not store IP addresses. Step-by-step setup (systemd, HTTPS proxy) and example queries: [page-view-logging.md](page-view-logging.md).
 
 **Privacy.** The record holds no name, IP address or persistent id. The `session` id still links the pages one reader saw in one visit, so treat the log as pseudonymous personal data (GDPR, Thailand's PDPA and similar laws): say in your privacy notice that you log page views, keep the CSV only as long as you need it, and do not join it with data that identifies people. The id is stored in `sessionStorage` on the reader's device; under the EU ePrivacy rules (and laws such as Norway's ekomloven §3-15) storing analytics data on a device needs consent. Check the rule that applies to your site.
 
