@@ -3,7 +3,7 @@
 #
 # Licensed under Apache 2.0 licence.
 #
-# CURRENT VERSION: 0.12.0 - 14 December 2026
+# CURRENT VERSION: 0.13.0 - 17 December 2026
 #
 # Site configuration.
 #
@@ -65,6 +65,11 @@ offline-message: "This page is not available offline. Connect to the internet an
 # last-updated-label: "Last updated"   # or a per-category map, like offline-message:
 #   en: "Last updated"
 #   nb: "Sist oppdatert"
+
+# log-url: "https://example.org/mdcms-log"   # POST one JSON record per page view
+#                            # (time, site, page, folder, section, category, session)
+#                            # to this URL. session is a random id kept in sessionStorage:
+#                            # it ends when the tab closes. Tell readers in a privacy notice.
 
 # ──────────────────────────────────
 # Reusable callout messages (optional)

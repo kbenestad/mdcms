@@ -187,6 +187,37 @@ The button works with or without `pwa: yes`. With a service worker it tells the 
 
 ---
 
+## Page-view logging
+
+```yaml
+log-url: "https://example.org/mdcms-log"
+                               # Optional. On every page view the renderer POSTs one JSON
+                               # record to this URL (navigator.sendBeacon, text/plain, so
+                               # no CORS preflight). Not set: nothing is sent.
+```
+
+The record:
+
+```json
+{"time": "2026-12-17T09:52:50Z", "site": "My Docs", "page": "pages/guides/start.nb.md",
+ "folder": "pages/guides", "section": "guides", "category": "nb",
+ "session": "3f6c0a52-…"}
+```
+
+`page` is the file actually shown, so it carries the category suffix. `folder` is its directory. `section` is the page's `section-id`. `category` is the active category (empty when categories are off). `session` is a random id that groups the views of one visit. The renderer keeps it in the tab's `sessionStorage` (key `mdcms-session-id`): it survives a reload, a new tab starts a new session, and closing the tab deletes it.
+
+**Receiver.** `tools/log_receiver.py` is a standard-library Python script that appends each record to a CSV file. Run it on your own server behind an HTTPS reverse proxy:
+
+```bash
+python3 tools/log_receiver.py --port 8090 --file pageviews.csv
+```
+
+Open the CSV in any spreadsheet and filter on `folder`, `section` or `category`. The receiver does not store IP addresses.
+
+**Privacy.** The record holds no name, IP address or persistent id. The `session` id still links the pages one reader saw in one visit, so treat the log as pseudonymous personal data (GDPR, Thailand's PDPA and similar laws): say in your privacy notice that you log page views, keep the CSV only as long as you need it, and do not join it with data that identifies people. The id is stored in `sessionStorage` on the reader's device; under the EU ePrivacy rules (and laws such as Norway's ekomloven §3-15) storing analytics data on a device needs consent. Check the rule that applies to your site.
+
+---
+
 ## Categories
 
 Categories allow one site to serve multiple language or audience variants of the same content. Each page can have a variant per category using the filename suffix convention (`page.nb.md` for Norwegian).

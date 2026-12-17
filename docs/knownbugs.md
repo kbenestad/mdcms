@@ -52,6 +52,26 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ---
 
+### `mdcms upgrade` announces a version it then does not install
+
+**Symptom:** After `development` is merged to `main` but before the `v*` tag's release workflow has finished, `mdcms upgrade` prints `Latest version: v<new>` and then downloads and installs the **old** binary. Seen on 14 December 2026: v0.12.0 was merged to `main` but not tagged; a v0.11.0 install reported `Latest version: v0.12.0` and fetched `latest/linux/amd64/mdcms.deb`, which `dpkg-deb -f` shows is `Version: 0.11.0`. Had the download succeeded it would have reinstalled 0.11.0, and the next `mdcms upgrade` would offer v0.12.0 again. On Intel Macs the gap lasts until `publish-intel` runs, which can be hours.
+
+**Root cause:** `_fetch_latest_version()` reads `CLI_VERSION` from `mdcms.py` on `main`, but `_upgrade_dpkg()` and `_upgrade_binary()` download from `latest/` on `main`. The two are written at different times: `mdcms.py` when `development` is merged, `latest/` by the tag workflow's `publish` / `publish-intel` jobs. Nothing ties the announced version to the file that is downloaded.
+
+**Fix (not yet done):** Read the version from the same place and commit as the binary. Have each build job write `latest/<platform>/VERSION` next to the binary (so `publish` and `publish-intel` commit them together), and have `_fetch_latest_version()` read `latest/<this platform>/VERSION`, with `mdcms.py` as a fallback while older `latest/` trees have no such file. As a second guard, check the downloaded `.deb`'s `Version` field before running `dpkg -i`. Binaries already in the field keep the old behaviour; only versions that include the fix benefit.
+
+---
+
+### `mdcms upgrade` crashes with a traceback when the download stalls
+
+**Symptom:** If `raw.githubusercontent.com` does not answer within 15 seconds, `mdcms upgrade` prints a Python traceback ending in `TimeoutError: The read operation timed out` and `[PYI-…:ERROR] Failed to execute script 'mdcms'`, instead of an error message. Reported on 14 December 2026 while downloading the 21 MB `.deb`. Not reproducible from a fast connection (the same file arrives in under a second), so the stall itself depends on the network; the crash does not.
+
+**Root cause:** `_http_get()` uses `timeout=15` for every request, including the ~21 MB binary and `.deb` downloads. `upgrade()` catches only `urllib.error.URLError` around `_fetch_latest_version()`, and nothing around the downloads in `_upgrade_dpkg()` / `_upgrade_binary()`. A timeout while waiting for the response (`http.client` `_read_status`) is raised as a bare `TimeoutError`, which `urllib` does not wrap in `URLError`, so it escapes.
+
+**Fix (not yet done):** Give `_http_get()` a `timeout` parameter and use a longer one (for example 60 s) for the binary and `.deb` downloads. Catch `OSError` (which covers `URLError`, `TimeoutError` and connection resets) and `http.client.HTTPException` around the downloads in `upgrade`, and raise a `click.ClickException` that says the download failed and names the manual `curl` + `dpkg -i` command. Binaries already in the field keep crashing; only versions that include the fix benefit.
+
+---
+
 ## Fixed in development (not yet released)
 
 _Nothing awaiting release._
