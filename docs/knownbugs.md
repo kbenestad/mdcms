@@ -52,16 +52,6 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ---
 
-### `mdcms upgrade` announces a version it then does not install
-
-**Symptom:** After `development` is merged to `main` but before the `v*` tag's release workflow has finished, `mdcms upgrade` prints `Latest version: v<new>` and then downloads and installs the **old** binary. Seen on 14 December 2026: v0.12.0 was merged to `main` but not tagged; a v0.11.0 install reported `Latest version: v0.12.0` and fetched `latest/linux/amd64/mdcms.deb`, which `dpkg-deb -f` shows is `Version: 0.11.0`. Had the download succeeded it would have reinstalled 0.11.0, and the next `mdcms upgrade` would offer v0.12.0 again. On Intel Macs the gap lasts until `publish-intel` runs, which can be hours.
-
-**Root cause:** `_fetch_latest_version()` reads `CLI_VERSION` from `mdcms.py` on `main`, but `_upgrade_dpkg()` and `_upgrade_binary()` download from `latest/` on `main`. The two are written at different times: `mdcms.py` when `development` is merged, `latest/` by the tag workflow's `publish` / `publish-intel` jobs. Nothing ties the announced version to the file that is downloaded.
-
-**Fix (not yet done):** Read the version from the same place and commit as the binary. Have each build job write `latest/<platform>/VERSION` next to the binary (so `publish` and `publish-intel` commit them together), and have `_fetch_latest_version()` read `latest/<this platform>/VERSION`, with `mdcms.py` as a fallback while older `latest/` trees have no such file. As a second guard, check the downloaded `.deb`'s `Version` field before running `dpkg -i`. Binaries already in the field keep the old behaviour; only versions that include the fix benefit.
-
----
-
 ### `mdcms upgrade` crashes with a traceback when the download stalls
 
 **Symptom:** If `raw.githubusercontent.com` does not answer within 15 seconds, `mdcms upgrade` prints a Python traceback ending in `TimeoutError: The read operation timed out` and `[PYI-…:ERROR] Failed to execute script 'mdcms'`, instead of an error message. Reported on 14 December 2026 while downloading the 21 MB `.deb`. Not reproducible from a fast connection (the same file arrives in under a second), so the stall itself depends on the network; the crash does not.
@@ -75,6 +65,18 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 ## Fixed in development (not yet released)
 
 _Nothing awaiting release._
+
+---
+
+## Fixed in v0.13.2
+
+### `mdcms upgrade` announces a version it then does not install
+
+**Symptom:** After `development` is merged to `main` but before the `v*` tag's release workflow has finished, `mdcms upgrade` prints `Latest version: v<new>` and then downloads and installs the **old** binary. Seen on 14 December 2026: v0.12.0 was merged to `main` but not tagged; a v0.11.0 install reported `Latest version: v0.12.0` and fetched `latest/linux/amd64/mdcms.deb`, which `dpkg-deb -f` shows is `Version: 0.11.0`. Had the download succeeded it would have reinstalled 0.11.0, and the next `mdcms upgrade` would offer v0.12.0 again. On Intel Macs the gap lasts until `publish-intel` runs, which can be hours.
+
+**Root cause:** `_fetch_latest_version()` reads `CLI_VERSION` from `mdcms.py` on `main`, but `_upgrade_dpkg()` and `_upgrade_binary()` download from `latest/` on `main`. The two are written at different times: `mdcms.py` when `development` is merged, `latest/` by the tag workflow's `publish` / `publish-intel` jobs. Nothing ties the announced version to the file that is downloaded.
+
+**Fix:** `_check_download_version()` reads the version of the downloaded file before anything is installed: `dpkg-deb -f <file> Version` for a `.deb` (`_upgrade_dpkg()`), and `<file> --version` for a standalone binary (`_upgrade_binary()`, which now writes the new binary next to the old one first and swaps it only after the check). If that version is not the announced one, the file is deleted, nothing is installed, and `upgrade` says that the release build has probably not been published yet. If the version cannot be read, it warns and installs as before. Seen again on 17 December 2026, when the v0.12.0 and v0.13.0 release runs had published nothing. The announced version still comes from `mdcms.py` on `main`; reading it from `latest/` (the other half of the original plan) is not done. Binaries already in the field keep the old behaviour; only v0.13.2 and later benefit.
 
 ---
 

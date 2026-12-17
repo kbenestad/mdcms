@@ -5,7 +5,7 @@
 #
 # Licensed under Apache 2.0 licence.
 #
-# CURRENT VERSION: 0.13.1 - 17 December 2026
+# CURRENT VERSION: 0.13.2 - 17 December 2026
 #
 # Copyright 2026 Kristian Benestad
 #
@@ -47,7 +47,7 @@ import click
 from click.shell_completion import get_completion_class
 import yaml
 
-CLI_VERSION = "0.13.1"
+CLI_VERSION = "0.13.2"
 CLI_RELEASE_DATE = "17 December 2026"
 MIN_SUPPORTED_VERSION = "0.3"
 
@@ -3281,6 +3281,31 @@ def _permission_denied(exe_path: Path) -> "click.ClickException":
     )
 
 
+def _check_download_version(cmd: list, latest: str, cleanup: Path) -> None:
+    """Run `cmd` (which prints the downloaded file's version) and abort the
+    upgrade if that version is not `latest`. latest/ on main is only updated
+    when the tag's release workflow has finished, so it can still hold an
+    older build than the version mdcms.py on main announces."""
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    m = re.search(r"\d+\.\d+\.\d+", out or "")
+    if not m:
+        click.echo(click.style(
+            "Warning: could not read the version of the downloaded file — installing it anyway.",
+            fg="yellow"))
+        return
+    found = m.group(0)
+    if _parse_ver(found) != _parse_ver(latest):
+        cleanup.unlink(missing_ok=True)
+        raise click.ClickException(
+            f"The downloaded file is v{found}, not v{latest}. Nothing was installed. "
+            f"The v{latest} release build has probably not been published yet — "
+            "try again later."
+        )
+
+
 def _upgrade_dpkg(latest: str, pkg: str) -> None:
     """Download the .deb for this platform and install it via dpkg, keeping the
     package database in sync (a raw binary swap would leave dpkg's record stale)."""
@@ -3293,6 +3318,7 @@ def _upgrade_dpkg(latest: str, pkg: str) -> None:
 
     tmp_path = Path(tempfile.gettempdir()) / "mdcms.deb"
     tmp_path.write_bytes(data)
+    _check_download_version(["dpkg-deb", "-f", str(tmp_path), "Version"], latest, tmp_path)
 
     cmd = ["dpkg", "-i", str(tmp_path)]
     if os.geteuid() != 0:
@@ -3336,9 +3362,21 @@ def _upgrade_binary(latest: str) -> None:
         raise click.ClickException("Downloaded binary was empty — aborting.")
 
     tmp_path = exe_path.with_name(exe_path.name + ".new")
+    if platform.system() == "Windows":
+        tmp_path = exe_path.with_name(exe_path.stem + ".new.exe")
+
+    try:
+        tmp_path.write_bytes(data)
+        if platform.system() != "Windows":
+            tmp_path.chmod(0o755)
+    except PermissionError:
+        tmp_path.unlink(missing_ok=True)
+        if shutil.which("sudo"):
+            _reexec_with_sudo()
+        raise _permission_denied(exe_path)
+    _check_download_version([str(tmp_path), "--version"], latest, tmp_path)
 
     if platform.system() == "Windows":
-        tmp_path.write_bytes(data)
         # The running .exe is locked, so hand the swap off to a detached helper
         # script that waits for this process to exit before replacing it.
         bat_path = exe_path.with_name("mdcms_upgrade.bat")
@@ -3360,8 +3398,6 @@ def _upgrade_binary(latest: str) -> None:
         return
 
     try:
-        tmp_path.write_bytes(data)
-        tmp_path.chmod(0o755)
         os.replace(tmp_path, exe_path)
     except PermissionError:
         tmp_path.unlink(missing_ok=True)
