@@ -41,7 +41,13 @@ sudo curl -fsSL https://raw.githubusercontent.com/kbenestad/mdcms/main/latest/li
 This command fetches the latest binary, moves it to `/usr/local/bin/mdcms` and makes it executable in one go.
 
 ### MacOS
-Open terminal and run the command matching your Mac. Apple Silicon Macs (M1 and later) use the **silicon** build; older Intel Macs use the **intel** build. If unsure, click the Apple menu → About This Mac and check the chip/processor.
+Open terminal and run the command matching your Mac. If unsure, click the Apple menu → About This Mac and check the chip/processor.
+
+Both commands install the same Intel (x86_64) binary. Apple Silicon Macs (M1 and later) run it through Rosetta 2. If Rosetta 2 is not installed, the binary stops with "Bad CPU type in executable". Install Rosetta 2 with:
+
+```
+softwareupdate --install-rosetta --agree-to-license
+```
 
 **Apple Silicon:**
 ```

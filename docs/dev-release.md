@@ -62,21 +62,20 @@ The tag must start with `v`. The workflow triggers immediately.
 
 ## What the workflow does
 
-The workflow (`.github/workflows/release.yml`) runs five parallel build jobs:
+The workflow (`.github/workflows/release.yml`) runs four parallel build jobs. There is no native Apple Silicon build: GitHub's arm64 macOS runners were retired or never picked up the job, and Apple Silicon Macs run the Intel binary under Rosetta 2.
 
 | Runner | Arch | Output | Lands in |
 |---|---|---|---|
 | `ubuntu-22.04` | amd64 | standalone binary + `.deb` | `latest/linux/amd64/` |
 | `ubuntu-22.04-arm` | arm64 (Raspberry Pi) | standalone binary + `.deb` | `latest/linux/arm64/` |
-| `macos-15` | Apple Silicon (arm64) | standalone binary | `latest/macos/silicon/` |
-| `macos-15-intel` | Intel (x86_64) | standalone binary | `latest/macos/intel/` |
+| `macos-15-intel` | Intel (x86_64) | standalone binary | `latest/macos/intel/` and, as a copy, `latest/macos/silicon/` |
 | `windows-latest` | amd64 | `mdcms.exe` | `latest/windows/` |
 
 The macOS Intel build runs as its own job (`build-intel`) outside the matrix, because GitHub's Intel macOS runners are scarce and can queue for a long time — sometimes an hour or more — while every other job finishes in minutes. Splitting it out means the release is never held hostage by the Intel queue (see below).
 
 On a tagged run, each build job first runs `scripts/bump_version.py "$GITHUB_REF_NAME"` to stamp the tag's version and today's date into `mdcms.py`, `pyproject.toml`, and the `app/config.yml` / `app/index.html` header banners, so the binary it builds reports the released version. Each binary is then built with PyInstaller — Python is bundled inside, so end users need nothing pre-installed. The `.deb` is built with `fpm` and installs mdcms to `/usr/local/bin`. The arm64 Linux job runs on GitHub's free native ARM64 runner (`ubuntu-22.04-arm`), so the Raspberry Pi binary is compiled natively — no cross-compilation or emulation. Both Linux jobs use the 22.04 runners (glibc 2.35) rather than the newest image so the binaries also run on older-glibc systems, notably current Raspberry Pi OS / Debian 12 (glibc 2.36); a binary built against a newer glibc will not run there.
 
-A `publish` job applies the same version bump to `main`, collects the four fast build artifacts, commits the bumped source + binaries into `latest/` on `main` (this is what serves the `raw.githubusercontent.com/.../main/latest/...` download URLs in `install.md`), and — when the run was triggered by a version tag — also creates a GitHub release with those binaries attached under descriptive names (`mdcms-linux-amd64`, `mdcms-linux-arm64`, `mdcms-macos-silicon`, `mdcms-windows-amd64.exe`, plus the `.deb` packages). `publish` waits only for the matrix builds, **not** for the Intel build, and it leaves the existing `latest/macos/intel/` binary untouched so its download URL keeps serving the previous release in the meantime.
+A `publish` job applies the same version bump to `main`, collects the three fast build artifacts, commits the bumped source + binaries into `latest/` on `main` (this is what serves the `raw.githubusercontent.com/.../main/latest/...` download URLs in `install.md`), and — when the run was triggered by a version tag — also creates a GitHub release with those binaries attached under descriptive names (`mdcms-linux-amd64`, `mdcms-linux-arm64`, `mdcms-windows-amd64.exe`, plus the `.deb` packages). `publish` waits only for the matrix builds, **not** for the Intel build, and it leaves the existing `latest/macos/intel/` and `latest/macos/silicon/` binaries untouched so its download URL keeps serving the previous release in the meantime.
 
 A separate `publish-intel` job runs once both the Intel build and `publish` have finished: it commits the fresh Intel binary into `latest/macos/intel/` and uploads `mdcms-macos-intel` into the GitHub release that `publish` created. So if the Intel runner queues for an hour, the release goes out on time with four platforms and the Intel binary is appended automatically when it's ready.
 

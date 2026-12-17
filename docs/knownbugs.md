@@ -70,6 +70,16 @@ _Nothing awaiting release._
 
 ## Fixed in v0.13.2
 
+### v0.12.0 and v0.13.0 binaries were never published; `mdcms upgrade` reinstalled 0.11.0
+
+**Symptom:** After the v0.12.0 and v0.13.0 tags, `latest/` still held the v0.11.0 binaries and no GitHub release was created. `mdcms upgrade` printed `Latest version: v0.13.0`, then installed `mdcms (0.11.0) over (0.11.0)` and said `Upgraded to v0.13.0`. Seen 17 December 2026 on a Linux `.deb` install.
+
+**Root cause:** The `macos-silicon` matrix entry in `.github/workflows/release.yml` ran on `macos-14`. GitHub retired that image on 2 November 2026, so the job was cancelled at once ("The configuration 'macos-14-arm64-us-default' is not supported"). `publish` has `needs: build`, so one cancelled matrix job skipped `publish` and `publish-intel`, and none of the four successful builds reached `latest/` or a release. The misleading `upgrade` message is the separate open bug *`mdcms upgrade` announces a version it then does not install*.
+
+**Fix:** v0.13.1 moved the job to `macos-15`, but GitHub never acquired that arm64 job either ("not acquired by Runner of type hosted", capacity), so v0.13.1 also published nothing. v0.13.2 removes the `macos-silicon` entry from the `build` matrix. `publish-intel` now copies the Intel binary to `latest/macos/silicon/` too, and `publish`'s rsync excludes `/macos/silicon/`, so the Apple Silicon download URL and `mdcms upgrade` on Apple Silicon keep working under Rosetta 2. The GitHub release has no `mdcms-macos-silicon` asset any more.
+
+---
+
 ### `mdcms upgrade` announces a version it then does not install
 
 **Symptom:** After `development` is merged to `main` but before the `v*` tag's release workflow has finished, `mdcms upgrade` prints `Latest version: v<new>` and then downloads and installs the **old** binary. Seen on 14 December 2026: v0.12.0 was merged to `main` but not tagged; a v0.11.0 install reported `Latest version: v0.12.0` and fetched `latest/linux/amd64/mdcms.deb`, which `dpkg-deb -f` shows is `Version: 0.11.0`. Had the download succeeded it would have reinstalled 0.11.0, and the next `mdcms upgrade` would offer v0.12.0 again. On Intel Macs the gap lasts until `publish-intel` runs, which can be hours.
@@ -77,18 +87,6 @@ _Nothing awaiting release._
 **Root cause:** `_fetch_latest_version()` reads `CLI_VERSION` from `mdcms.py` on `main`, but `_upgrade_dpkg()` and `_upgrade_binary()` download from `latest/` on `main`. The two are written at different times: `mdcms.py` when `development` is merged, `latest/` by the tag workflow's `publish` / `publish-intel` jobs. Nothing ties the announced version to the file that is downloaded.
 
 **Fix:** `_check_download_version()` reads the version of the downloaded file before anything is installed: `dpkg-deb -f <file> Version` for a `.deb` (`_upgrade_dpkg()`), and `<file> --version` for a standalone binary (`_upgrade_binary()`, which now writes the new binary next to the old one first and swaps it only after the check). If that version is not the announced one, the file is deleted, nothing is installed, and `upgrade` says that the release build has probably not been published yet. If the version cannot be read, it warns and installs as before. Seen again on 17 December 2026, when the v0.12.0 and v0.13.0 release runs had published nothing. The announced version still comes from `mdcms.py` on `main`; reading it from `latest/` (the other half of the original plan) is not done. Binaries already in the field keep the old behaviour; only v0.13.2 and later benefit.
-
----
-
-## Fixed in v0.13.1
-
-### v0.12.0 and v0.13.0 binaries were never published; `mdcms upgrade` reinstalled 0.11.0
-
-**Symptom:** After the v0.12.0 and v0.13.0 tags, `latest/` still held the v0.11.0 binaries and no GitHub release was created. `mdcms upgrade` printed `Latest version: v0.13.0`, then installed `mdcms (0.11.0) over (0.11.0)` and said `Upgraded to v0.13.0`. Seen 17 December 2026 on a Linux `.deb` install.
-
-**Root cause:** The `macos-silicon` matrix entry in `.github/workflows/release.yml` ran on `macos-14`. GitHub retired that image on 2 November 2026, so the job was cancelled at once ("The configuration 'macos-14-arm64-us-default' is not supported"). `publish` has `needs: build`, so one cancelled matrix job skipped `publish` and `publish-intel`, and none of the four successful builds reached `latest/` or a release. The misleading `upgrade` message is the separate open bug *`mdcms upgrade` announces a version it then does not install*.
-
-**Fix:** The `macos-silicon` entry now runs on `macos-15` (Apple Silicon). Released as v0.13.1, the first tag whose workflow publishes again.
 
 ---
 
