@@ -78,6 +78,18 @@ _Nothing awaiting release._
 
 ---
 
+## Fixed in v0.13.1
+
+### v0.12.0 and v0.13.0 binaries were never published; `mdcms upgrade` reinstalled 0.11.0
+
+**Symptom:** After the v0.12.0 and v0.13.0 tags, `latest/` still held the v0.11.0 binaries and no GitHub release was created. `mdcms upgrade` printed `Latest version: v0.13.0`, then installed `mdcms (0.11.0) over (0.11.0)` and said `Upgraded to v0.13.0`. Seen 17 December 2026 on a Linux `.deb` install.
+
+**Root cause:** The `macos-silicon` matrix entry in `.github/workflows/release.yml` ran on `macos-14`. GitHub retired that image on 2 November 2026, so the job was cancelled at once ("The configuration 'macos-14-arm64-us-default' is not supported"). `publish` has `needs: build`, so one cancelled matrix job skipped `publish` and `publish-intel`, and none of the four successful builds reached `latest/` or a release. The misleading `upgrade` message is the separate open bug *`mdcms upgrade` announces a version it then does not install*.
+
+**Fix:** The `macos-silicon` entry now runs on `macos-15` (Apple Silicon). Released as v0.13.1, the first tag whose workflow publishes again.
+
+---
+
 ## Fixed in v0.12.0
 
 ### Sites on GitHub Pages show "page not available" for every page

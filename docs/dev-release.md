@@ -68,7 +68,7 @@ The workflow (`.github/workflows/release.yml`) runs five parallel build jobs:
 |---|---|---|---|
 | `ubuntu-22.04` | amd64 | standalone binary + `.deb` | `latest/linux/amd64/` |
 | `ubuntu-22.04-arm` | arm64 (Raspberry Pi) | standalone binary + `.deb` | `latest/linux/arm64/` |
-| `macos-14` | Apple Silicon (arm64) | standalone binary | `latest/macos/silicon/` |
+| `macos-15` | Apple Silicon (arm64) | standalone binary | `latest/macos/silicon/` |
 | `macos-15-intel` | Intel (x86_64) | standalone binary | `latest/macos/intel/` |
 | `windows-latest` | amd64 | `mdcms.exe` | `latest/windows/` |
 
