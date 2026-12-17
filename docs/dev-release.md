@@ -62,22 +62,31 @@ The tag must start with `v`. The workflow triggers immediately.
 
 ## What the workflow does
 
-The workflow (`.github/workflows/release.yml`) runs four parallel build jobs. There is no native Apple Silicon build: GitHub's arm64 macOS runners were retired or never picked up the job, and Apple Silicon Macs run the Intel binary under Rosetta 2.
+Two workflows build the binaries:
 
-| Runner | Arch | Output | Lands in |
-|---|---|---|---|
-| `ubuntu-22.04` | amd64 | standalone binary + `.deb` | `latest/linux/amd64/` |
-| `ubuntu-22.04-arm` | arm64 (Raspberry Pi) | standalone binary + `.deb` | `latest/linux/arm64/` |
-| `macos-15-intel` | Intel (x86_64) | standalone binary | `latest/macos/intel/` and, as a copy, `latest/macos/silicon/` |
-| `windows-latest` | amd64 | `mdcms.exe` | `latest/windows/` |
+| Workflow | Runner | Arch | Output | Lands in |
+|---|---|---|---|---|
+| `release.yml` | `ubuntu-22.04` | amd64 | standalone binary + `.deb` | `latest/linux/amd64/` |
+| `release.yml` | `ubuntu-22.04-arm` | arm64 (Raspberry Pi) | standalone binary + `.deb` | `latest/linux/arm64/` |
+| `release.yml` | `windows-latest` | amd64 | `mdcms.exe` | `latest/windows/` |
+| `macos.yml` | `macos-15-intel` | Intel (x86_64) | standalone binary | `latest/macos/intel/` |
+| `macos.yml` | `macos-15` | Apple Silicon (arm64) | standalone binary | `latest/macos/silicon/` |
 
-The macOS Intel build runs as its own job (`build-intel`) outside the matrix, because GitHub's Intel macOS runners are scarce and can queue for a long time — sometimes an hour or more — while every other job finishes in minutes. Splitting it out means the release is never held hostage by the Intel queue (see below).
+The macOS builds are in their own workflow because GitHub's macOS runners are often unavailable. In one workflow, a single cancelled job skips `publish` for every platform; this kept v0.12.0, v0.13.0 and v0.13.1 from publishing anything. Now `release.yml` never waits for a Mac and always completes.
 
 On a tagged run, each build job first runs `scripts/bump_version.py "$GITHUB_REF_NAME"` to stamp the tag's version and today's date into `mdcms.py`, `pyproject.toml`, and the `app/config.yml` / `app/index.html` header banners, so the binary it builds reports the released version. Each binary is then built with PyInstaller — Python is bundled inside, so end users need nothing pre-installed. The `.deb` is built with `fpm` and installs mdcms to `/usr/local/bin`. The arm64 Linux job runs on GitHub's free native ARM64 runner (`ubuntu-22.04-arm`), so the Raspberry Pi binary is compiled natively — no cross-compilation or emulation. Both Linux jobs use the 22.04 runners (glibc 2.35) rather than the newest image so the binaries also run on older-glibc systems, notably current Raspberry Pi OS / Debian 12 (glibc 2.36); a binary built against a newer glibc will not run there.
 
-A `publish` job applies the same version bump to `main`, collects the three fast build artifacts, commits the bumped source + binaries into `latest/` on `main` (this is what serves the `raw.githubusercontent.com/.../main/latest/...` download URLs in `install.md`), and — when the run was triggered by a version tag — also creates a GitHub release with those binaries attached under descriptive names (`mdcms-linux-amd64`, `mdcms-linux-arm64`, `mdcms-windows-amd64.exe`, plus the `.deb` packages). `publish` waits only for the matrix builds, **not** for the Intel build, and it leaves the existing `latest/macos/intel/` and `latest/macos/silicon/` binaries untouched so its download URL keeps serving the previous release in the meantime.
+A `publish` job applies the same version bump to `main`, collects the three fast build artifacts, commits the bumped source + binaries into `latest/` on `main` (this is what serves the `raw.githubusercontent.com/.../main/latest/...` download URLs in `install.md`), and — when the run was triggered by a version tag — also creates a GitHub release with those binaries attached under descriptive names (`mdcms-linux-amd64`, `mdcms-linux-arm64`, `mdcms-windows-amd64.exe`, plus the `.deb` packages). `publish` waits only for the Linux and Windows builds, and it leaves `latest/macos/` untouched; `macos.yml` updates it.
 
-A separate `publish-intel` job runs once both the Intel build and `publish` have finished: it commits the fresh Intel binary into `latest/macos/intel/` and uploads `mdcms-macos-intel` into the GitHub release that `publish` created. So if the Intel runner queues for an hour, the release goes out on time with four platforms and the Intel binary is appended automatically when it's ready.
+### macOS (`macos.yml`)
+
+`macos.yml` builds the two macOS binaries for a release tag. It runs:
+
+- automatically when a `Release binaries` run succeeds on a `v*` tag;
+- every 6 hours, to retry a macOS binary that is still missing from the release of the version on `main` (it does nothing when both are there);
+- by hand: **Actions → Release macOS binaries → Run workflow**. Leave **tag** empty for the version on `main`, or type a tag such as `v0.13.3`. Tick **force** to rebuild binaries that already exist.
+
+Intel and Apple Silicon are separate jobs, so one missing runner does not stop the other. Each binary is uploaded to the GitHub release (`mdcms-macos-intel`, `mdcms-macos-silicon`) and, when the tag is the version on `main`, copied into `latest/macos/`. While there is no native Apple Silicon binary for the version, the Intel binary is also copied to `latest/macos/silicon/`, so Apple Silicon Macs get the new version through Rosetta 2. The 6-hourly run replaces it with the native binary when an arm64 runner is available.
 
 The workflow can also be run manually from the **Actions** tab (**Run workflow**, `workflow_dispatch`) to refresh `latest/` without cutting a tagged release.
 
@@ -87,9 +96,10 @@ The workflow can also be run manually from the **Actions** tab (**Run workflow**
 
 1. Go to **Actions** on the repository
 2. Click the workflow run triggered by your tag
-3. Each platform job takes roughly 3–5 minutes — except macOS Intel, which can additionally sit in the runner queue for a long time before it starts
+3. Each platform job takes roughly 3–5 minutes
+4. When the run is green, open **Release macOS binaries**. A run starts by itself; its macOS jobs can wait in the runner queue for a long time. If a macOS job is cancelled, the 6-hourly run tries again, or run it by hand.
 
-If only the Intel job fails (or is still queued), the release is still created with the other four platforms; the Intel binary is appended by `publish-intel` when its build succeeds. If any other build job fails, the release is not created. Fix the issue, delete the tag, and re-push:
+If a Linux or Windows build job fails, the release is not created. Fix the issue, delete the tag, and re-push:
 ```bash
 git tag -d v0.3.8
 git push origin --delete v0.3.8
@@ -105,7 +115,7 @@ git push origin v0.3.8
 
 Once all jobs pass, the release appears under **Releases** on the repository with:
 - Auto-generated changelog (commits since the last tag)
-- All platform artifacts attached for download (Linux amd64/arm64 binaries + `.deb`s, macOS silicon/intel, Windows `.exe`)
+- All platform artifacts attached for download (Linux amd64/arm64 binaries + `.deb`s, Windows `.exe`; the macOS binaries are added by `macos.yml` when they are built)
 
 ## Follow-up
 The workflow keeps the `latest/` download URLs in sync automatically — the `publish` job commits every fresh binary into `latest/` on `main` as part of each run, so there is no separate manual step to update them.
