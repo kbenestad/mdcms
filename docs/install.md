@@ -43,7 +43,7 @@ This command fetches the latest binary, moves it to `/usr/local/bin/mdcms` and m
 ### MacOS
 Open terminal and run the command matching your Mac. If unsure, click the Apple menu → About This Mac and check the chip/processor.
 
-Both commands install the same Intel (x86_64) binary. Apple Silicon Macs (M1 and later) run it through Rosetta 2. If Rosetta 2 is not installed, the binary stops with "Bad CPU type in executable". Install Rosetta 2 with:
+The macOS binaries can be published some hours after a release, because GitHub's Mac build machines are often busy. Until the native Apple Silicon binary of a release exists, the Apple Silicon download is the Intel binary, which runs through Rosetta 2. If Rosetta 2 is not installed, that binary stops with "Bad CPU type in executable". Install Rosetta 2 with:
 
 ```
 softwareupdate --install-rosetta --agree-to-license

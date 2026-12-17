@@ -82,7 +82,8 @@ docs/
   quickstart.md
   install.md
   release.md
-.github/workflows/release.yml   ← cross-platform release builds
+.github/workflows/release.yml   ← Linux + Windows release builds
+.github/workflows/macos.yml     ← macOS release builds (separate; retries every 6 h)
 sample-sites/                   ← reference sites + theme-picker index (deployed to Pages)
 themes/                         ← theme library (grouped by family)
 ```
@@ -257,22 +258,23 @@ The full grammar is `posts-created-<order>[-<modifier>]` — order `chronologica
 
 ## Release workflow
 
-`.github/workflows/release.yml` triggers on version tags (`v*`) and on manual `workflow_dispatch`. A three-runner `build` matrix plus a separate `build-intel` job:
+`.github/workflows/release.yml` triggers on version tags (`v*`) and on manual `workflow_dispatch`. A three-runner `build` matrix, then `publish`:
 
-| Job | Runner | Arch | Output | Lands in `latest/` |
+| Workflow | Runner | Arch | Output | Lands in `latest/` |
 |---|---|---|---|---|
-| `build` | `ubuntu-22.04` | amd64 | binary + `mdcms.deb` (PyInstaller + fpm) | `linux/amd64/` |
-| `build` | `ubuntu-22.04-arm` | arm64 (Raspberry Pi) | binary + `mdcms.deb` (native ARM64 build) | `linux/arm64/` |
-| `build` | `windows-latest` | amd64 | `mdcms.exe` | `windows/` |
-| `build-intel` | `macos-15-intel` | Intel (x86_64) | binary | `macos/intel/` and (copy) `macos/silicon/` |
-
-**No native Apple Silicon build.** `macos-14` was retired (2 Nov 2026) and `macos-15` arm64 jobs were never acquired (capacity), and one cancelled matrix job skips `publish` for every platform — this is why v0.12.0–v0.13.1 published nothing. `publish-intel` copies the Intel binary into `latest/macos/silicon/` too, so that URL and `mdcms upgrade` on Apple Silicon keep working under Rosetta 2; `publish`'s rsync excludes `/macos/silicon/` as well as `/macos/intel/`.
+| `release.yml` | `ubuntu-22.04` | amd64 | binary + `mdcms.deb` (PyInstaller + fpm) | `linux/amd64/` |
+| `release.yml` | `ubuntu-22.04-arm` | arm64 (Raspberry Pi) | binary + `mdcms.deb` (native ARM64 build) | `linux/arm64/` |
+| `release.yml` | `windows-latest` | amd64 | `mdcms.exe` | `windows/` |
+| `macos.yml` | `macos-15-intel` | Intel (x86_64) | binary | `macos/intel/` |
+| `macos.yml` | `macos-15` | Apple Silicon (arm64) | binary | `macos/silicon/` |
 
 The Linux jobs run on `ubuntu-22.04` (glibc 2.35) rather than the newest runner so the binaries also run on older-glibc systems — notably current Raspberry Pi OS / Debian 12 (glibc 2.36).
 
-**macOS Intel is deliberately outside the matrix.** Intel runner capacity is scarce (`macos-13` was retired in December 2025 and its jobs queue forever; `macos-15-intel` is the last Intel image, supported until Fall 2027), so the Intel build gets its own `build-intel` job and its own `publish-intel` job. `publish` (`needs: build`) therefore never waits on the Intel queue: it commits the three fast binaries into `latest/` on `main` (preserving the existing `latest/macos/intel/` via an rsync exclude) and, on a `v*` tag, creates the GitHub release with those binaries attached. `publish-intel` (`needs: [build-intel, publish]`) then commits the Intel binary into `latest/macos/intel/` and uploads it to the same release (`gh release upload --clobber`) whenever the Intel runner gets around to it. The `latest/` download URLs serve `raw.githubusercontent.com/kbenestad/mdcms/main/latest/...` as documented in `docs/install.md`. The workflow sets `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` to opt into the Node.js 24 runner ahead of the June 2026 forced migration.
+**macOS is a separate workflow (`.github/workflows/macos.yml`) — never put a macOS job back into `release.yml`.** GitHub's macOS runners are often unavailable (`macos-14` retired 2 Nov 2026; `macos-15` arm64 jobs cancelled with "not acquired by Runner of type hosted"), and one cancelled job in `release.yml` skips `publish` for every platform — this is why v0.12.0–v0.13.1 published nothing. `publish`'s rsync excludes `/macos/`. `macos.yml` runs on `workflow_run` after a successful `Release binaries` tag run, every 6 hours (`schedule`) to retry whatever is missing, and by hand (`workflow_dispatch`, inputs `tag` and `force`). Its `plan` job picks the tag (input → triggering tag → `v{CLI_VERSION}` on main) and builds only the architectures whose `mdcms-macos-<arch>` asset is missing from that GitHub release; it does nothing if the release does not exist yet. `build` is a fail-fast-off matrix (one job per arch); `publish` (`if: !cancelled()`) uploads whatever was built to the release and, only when the tag equals the version on main, copies it into `latest/macos/`. If there is no native Apple Silicon binary for the version, the Intel binary is also copied to `latest/macos/silicon/` (Rosetta 2) so `mdcms upgrade` still gets the new version. `workflow_run` and `schedule` only use the copy of `macos.yml` on `main`. The workflow sets `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` to opt into the Node.js 24 runner ahead of the June 2026 forced migration; `macos.yml` does too.
 
-Because `publish` and `publish-intel` push to `main`, the repo's **Actions → Workflow permissions** must be **Read and write**, and any branch protection on `main` must permit the `github-actions[bot]` push.
+`publish` commits the three binaries into `latest/` on `main` and, on a `v*` tag, creates the GitHub release with those binaries attached. The `latest/` download URLs serve `raw.githubusercontent.com/kbenestad/mdcms/main/latest/...` as documented in `docs/install.md`.
+
+Because `publish` (and `macos.yml`'s `publish`) push to `main`, the repo's **Actions → Workflow permissions** must be **Read and write**, and any branch protection on `main` must permit the `github-actions[bot]` push.
 
 **Version bumping is tag-driven.** The tag *is* the version. On a `v*` tag, every build job runs `scripts/bump_version.py "$GITHUB_REF_NAME"` before building — stamping the tag's version and today's date into `mdcms.py` (`CLI_VERSION`, `CLI_RELEASE_DATE`, banner), `pyproject.toml` (`version`), and the `app/config.yml` / `app/index.html` banners — so the built binary reports the right version. The `publish` job applies the same bump to its `main` checkout and commits it alongside the `latest/` binaries. `scripts/bump_version.py` strips a leading `v` and any pre-release suffix (e.g. `v0.6.6-beta.1` → `0.6.6`) so version comparisons stay well-defined; run it locally too (`python scripts/bump_version.py 0.6.6`) if you need to bump by hand.
 

@@ -9,27 +9,17 @@ name: Release binaries
 # Targets:
 #   linux/amd64   — ubuntu-22.04            (binary + .deb)
 #   linux/arm64   — ubuntu-22.04-arm        (binary + .deb)   ← Raspberry Pi 3/4/5 (64-bit OS)
-#   macos/intel   — macos-15-intel (x86_64) (binary)          ← all Macs (own job, see below)
-#   macos/silicon — copy of the Intel binary (runs on Apple Silicon via Rosetta 2)
 #   windows       — windows-latest          (mdcms.exe)
 #
 # The Linux jobs run on 22.04 (glibc 2.35) rather than the newest runner so the
 # binaries also run on older-glibc systems — notably current Raspberry Pi OS /
 # Debian 12 (glibc 2.36). A binary built on a newer glibc will not run there.
 #
-# The macOS Intel build is deliberately OUTSIDE the build matrix: Intel runner
-# capacity is scarce (macos-13 was retired December 2025; macos-15-intel is the
-# last Intel image, supported until Fall 2027) and the job can sit queued long
-# after every other build has finished. It therefore has its own build job and
-# its own publish-intel job, so `publish` — which commits latest/ and creates
-# the GitHub release — only waits for the fast builds. publish-intel appends
-# the Intel binary to latest/ and the release whenever it completes.
-#
-# There is no native Apple Silicon build: GitHub's arm64 macOS runners were
-# retired (macos-14) or never picked the job up (macos-15, capacity), and a
-# cancelled matrix job skips publish for every platform. publish-intel also
-# copies the Intel binary to latest/macos/silicon/, so that download URL and
-# `mdcms upgrade` on Apple Silicon Macs keep working under Rosetta 2.
+# macOS (Intel and Apple Silicon) is built by macos.yml, which starts when this
+# run succeeds on a tag, retries every 6 hours, and can be run by hand. It is a
+# separate workflow so that GitHub's macOS runner capacity can never block or
+# fail this run: a cancelled job in this workflow would skip `publish` for
+# every platform (this is what kept v0.12.0–v0.13.1 from publishing).
 
 on:
   push:
@@ -146,50 +136,6 @@ jobs:
           path: out
           if-no-files-found: error
 
-  # macOS Intel is built outside the matrix so its (often long) runner queue
-  # never delays `publish`. Its artifact name deliberately does NOT match the
-  # dist-* pattern that `publish` downloads; `publish-intel` picks it up.
-  build-intel:
-    name: Build macos-intel
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Apply release version from tag
-        if: github.ref_type == 'tag'
-        shell: bash
-        run: python scripts/bump_version.py "${GITHUB_REF_NAME}"
-
-      - name: Install build dependencies
-        shell: bash
-        run: |
-          python -m pip install --upgrade pip
-          pip install pyinstaller
-          pip install .
-
-      - name: Build binary (PyInstaller)
-        shell: bash
-        run: |
-          pyinstaller --onefile --name mdcms --collect-data certifi mdcms.py
-
-      - name: Stage artifacts
-        shell: bash
-        run: |
-          mkdir -p out/latest/macos/intel out/release
-          cp dist/mdcms out/latest/macos/intel/mdcms
-          cp dist/mdcms out/release/mdcms-macos-intel
-          ls -R out
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: intel-macos-dist
-          path: out
-          if-no-files-found: error
-
   publish:
     name: Publish to latest/ and release
     needs: build
@@ -261,13 +207,13 @@ jobs:
           merge-multiple: true
 
       # Refresh everything except macos/ — those binaries are published by the
-      # separate publish-intel job, and the previously released one must survive
+      # separate macos.yml workflow, and the previously released one must survive
       # this refresh so its download URL keeps working in the meantime.
       - name: Update latest/ tree
         shell: bash
         run: |
           mkdir -p latest
-          rsync -a --delete --exclude '/macos/intel/' --exclude '/macos/silicon/' artifacts/latest/ latest/
+          rsync -a --delete --exclude '/macos/' artifacts/latest/ latest/
           echo "latest/ now contains:"
           find latest -type f | sort
 
@@ -312,52 +258,3 @@ jobs:
               $PRERELEASE \
               artifacts/release/*
           fi
-
-  # Runs after both build-intel and publish, so it lands on the main that
-  # publish just pushed and (on tags) uploads into the release publish created.
-  publish-intel:
-    name: Publish macos-intel to latest/ and release
-    needs: [build-intel, publish]
-    if: ${{ !cancelled() && needs.build-intel.result == 'success' && needs.publish.result == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
-
-      - name: Download Intel build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: intel-macos-dist
-          path: artifacts
-
-      - name: Commit Intel binary to main
-        shell: bash
-        run: |
-          mkdir -p latest/macos/intel
-          cp artifacts/latest/macos/intel/mdcms latest/macos/intel/mdcms
-          mkdir -p latest/macos/silicon
-          cp artifacts/latest/macos/intel/mdcms latest/macos/silicon/mdcms
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add latest/macos/intel latest/macos/silicon
-          if git diff --staged --quiet; then
-            echo "Nothing to commit."
-          else
-            MSG="Update latest/ macos-intel binary"
-            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-              MSG="Release ${GITHUB_REF_NAME}: update latest/ macos-intel binary"
-            fi
-            git commit -m "$MSG"
-            git push origin HEAD:main
-          fi
-
-      - name: Attach Intel binary to GitHub release
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          gh release upload "${GITHUB_REF_NAME}" artifacts/release/mdcms-macos-intel --clobber

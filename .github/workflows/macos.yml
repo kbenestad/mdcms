@@ -1,0 +1,235 @@
+name: Release macOS binaries
+
+# Builds the macOS binaries (Intel and Apple Silicon) for a release tag and
+# adds them to latest/macos/ on main and to the GitHub release.
+#
+# This is a separate workflow so that the main "Release binaries" run never
+# waits for, or fails on, GitHub's macOS runner capacity. macOS runners are
+# often unavailable: macos-14 was retired in November 2026, and arm64 jobs on
+# macos-15 were cancelled with "not acquired by Runner of type hosted".
+#
+# When it runs:
+#   - after every "Release binaries" run that succeeds on a v* tag;
+#   - every 6 hours, to retry any macOS binary that is still missing from the
+#     release of the version on main (it stops when both binaries exist);
+#   - by hand: Actions → Release macOS binaries → Run workflow.
+#
+# Each architecture is its own matrix job (fail-fast off), so one missing
+# runner never blocks the other. If only the Intel binary is built, it is also
+# copied to latest/macos/silicon/ (Apple Silicon runs it through Rosetta 2)
+# until a native Apple Silicon build succeeds.
+
+on:
+  workflow_run:
+    workflows: ["Release binaries"]
+    types: [completed]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build (e.g. v0.13.3). Empty = the version on main."
+        required: false
+        default: ""
+      force:
+        description: "Rebuild both binaries even if the release already has them."
+        type: boolean
+        default: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    name: Find missing macOS binaries
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      any: ${{ steps.plan.outputs.any }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Decide tag and targets
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          TAG="${INPUT_TAG:-$RUN_TAG}"
+          if [ -z "$TAG" ]; then
+            TAG="v$(python3 -c "import re;print(re.search(r'CLI_VERSION = \"([^\"]+)\"', open('mdcms.py').read()).group(1))")"
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Not a release tag: $TAG"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          if ! ASSETS=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null); then
+            echo "No GitHub release for $TAG yet. Nothing to do."
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::Release $TAG does not exist. Push the tag and let 'Release binaries' finish first."
+              exit 1
+            fi
+            echo "matrix={\"include\":[]}" >> "$GITHUB_OUTPUT"
+            echo "any=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          ENTRIES=()
+          grep -qx "mdcms-macos-intel" <<< "$ASSETS" && HAVE_INTEL=1 || HAVE_INTEL=0
+          grep -qx "mdcms-macos-silicon" <<< "$ASSETS" && HAVE_SILICON=1 || HAVE_SILICON=0
+          if [ "$FORCE" = "true" ] || [ "$HAVE_INTEL" = 0 ]; then
+            ENTRIES+=('{"arch":"intel","runner":"macos-15-intel"}')
+          fi
+          if [ "$FORCE" = "true" ] || [ "$HAVE_SILICON" = 0 ]; then
+            ENTRIES+=('{"arch":"silicon","runner":"macos-15"}')
+          fi
+          JOINED=$(IFS=,; echo "${ENTRIES[*]}")
+          echo "matrix={\"include\":[${JOINED}]}" >> "$GITHUB_OUTPUT"
+          if [ ${#ENTRIES[@]} -gt 0 ]; then echo "any=true"; else echo "any=false"; fi >> "$GITHUB_OUTPUT"
+          echo "Release $TAG: intel=$HAVE_INTEL silicon=$HAVE_SILICON → building: ${JOINED:-nothing}"
+
+  build:
+    name: Build macos-${{ matrix.arch }}
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.tag }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Apply release version from tag
+        shell: bash
+        run: python scripts/bump_version.py "$TAG"
+
+      - name: Install build dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pip install .
+
+      - name: Build binary (PyInstaller)
+        shell: bash
+        run: pyinstaller --onefile --name mdcms --collect-data certifi mdcms.py
+
+      - name: Check the binary's version
+        shell: bash
+        run: |
+          OUT=$(dist/mdcms --version)
+          echo "$OUT"
+          grep -q "v${TAG#v}" <<< "$OUT" || { echo "::error::Binary does not report ${TAG}"; exit 1; }
+
+      - name: Stage artifact
+        shell: bash
+        run: |
+          mkdir -p out
+          cp dist/mdcms "out/mdcms-macos-${{ matrix.arch }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: out
+          if-no-files-found: error
+
+  publish:
+    name: Publish macOS binaries
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.outputs.any == 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # A cancelled or failed architecture leaves no artifact; publish the rest.
+      - name: Download built binaries
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: built
+          pattern: macos-*
+          merge-multiple: true
+
+      - name: Attach binaries to the GitHub release
+        shell: bash
+        run: |
+          shopt -s nullglob
+          FILES=(built/mdcms-macos-*)
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "::warning::No macOS binary was built. The 6-hourly run will try again."
+            exit 0
+          fi
+          gh release upload "$TAG" "${FILES[@]}" --clobber
+
+      # latest/ serves the newest version only, so an older tag never
+      # overwrites it.
+      - name: Update latest/macos on main
+        shell: bash
+        run: |
+          MAIN_VERSION=$(python3 -c "import re;print(re.search(r'CLI_VERSION = \"([^\"]+)\"', open('mdcms.py').read()).group(1))")
+          if [ "$TAG" != "v$MAIN_VERSION" ]; then
+            echo "$TAG is not the version on main (v$MAIN_VERSION). latest/ is left unchanged."
+            exit 0
+          fi
+          if [ -f built/mdcms-macos-intel ]; then
+            mkdir -p latest/macos/intel
+            cp built/mdcms-macos-intel latest/macos/intel/mdcms
+          fi
+          if [ -f built/mdcms-macos-silicon ]; then
+            mkdir -p latest/macos/silicon
+            cp built/mdcms-macos-silicon latest/macos/silicon/mdcms
+          elif [ -f built/mdcms-macos-intel ] && \
+               ! gh release view "$TAG" --json assets -q '.assets[].name' | grep -qx mdcms-macos-silicon; then
+            # No native Apple Silicon build for this version yet: serve the
+            # Intel binary (Rosetta 2) so `mdcms upgrade` still gets this version.
+            mkdir -p latest/macos/silicon
+            cp built/mdcms-macos-intel latest/macos/silicon/mdcms
+          fi
+          chmod +x latest/macos/*/mdcms 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add latest/macos
+          if git diff --staged --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git commit -m "Release ${TAG}: update latest/ macOS binaries"
+          for i in 1 2 3 4; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+            git pull --rebase origin main
+          done
+          echo "::error::Could not push to main."
+          exit 1

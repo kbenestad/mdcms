@@ -33,7 +33,7 @@ and `search.json`, and can wire up automatic builds via GitHub Actions.
 		- Move it to `/usr/local/bin/`: `sudo mv mdcms /usr/local/bin/mdcms`
 		- Make it executable: `sudo chmod +x /usr/local/bin/mdcms`
 	- Mac
-		- Download the latest mdcms for your Mac: [Apple Silicon](latest/macos/silicon/mdcms) · [Intel](latest/macos/intel/mdcms) (both are the Intel build; Apple Silicon runs it through Rosetta 2)
+		- Download the latest mdcms for your Mac: [Apple Silicon](latest/macos/silicon/mdcms) · [Intel](latest/macos/intel/mdcms)
 		- Move it to `/usr/local/bin/`: `sudo mv mdcms /usr/local/bin/mdcms`
 		- Make it executable: `sudo chmod +x /usr/local/bin/mdcms`
 		- Remove the quarantine flag: `xattr -dr com.apple.quarantine /usr/local/bin/mdcms`
