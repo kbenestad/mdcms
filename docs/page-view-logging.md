@@ -492,7 +492,7 @@ A Google Workspace account (business, education or nonprofit) has an administrat
 
 | Problem | Cause |
 |---|---|
-| **Extensions** has no **Apps Script** | Apps Script is off for your account. |
+| **Extensions** has no **Apps Script**, or **Apps Script** opens an error page (also in a private window) | Apps Script is off for your account. |
 | **Who has access** has no **Anyone**. It shows only **Only myself** and **Anyone within <your organization>**, or also **Anyone with Google account**. | Sharing outside your organization is off. |
 | The Web app URL shows "Sorry, unable to open the file at this time" in a private browser window | One of the two causes above, or the deployment is not set to **Anyone**. |
 
@@ -842,6 +842,8 @@ npx wrangler d1 execute mdcms-log --remote --command "DELETE FROM pageviews WHER
 
 | Problem | Cause | Action |
 |---|---|---|
+| **Extensions** > **Apps Script** opens an error page, for example "Sorry, unable to open the file at this time" | You are logged in to more than one Google account in this browser, and Apps Script opens the wrong account | Open a private browser window. Log in only to the account that owns the spreadsheet. Open the spreadsheet and do section 5.1 again from step 3. |
+| **Extensions** > **Apps Script** opens an error page in a private window too | Your Google Workspace administrator turned off Apps Script | Read section 5.4. |
 | **Anyone** is not in **Who has access**, or **Extensions** has no **Apps Script** | Your Google Workspace administrator blocks it | Read section 5.4. |
 | Status `401` or `403`, or a Google login page | **Who has access** is not **Anyone** | Select **Deploy** > **Manage deployments** > pencil icon. Set **Who has access** to **Anyone**. |
 | The `curl` response is an HTML page with "Script function not found: doPost" | You did not save the script before you deployed it | Save the script. Then do section 5.3. |
