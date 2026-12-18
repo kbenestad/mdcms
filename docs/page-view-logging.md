@@ -1,61 +1,94 @@
 # Page-view logging: set up and read
 
-This guide shows how to record page views of an MD-CMS site, and how to read the records.
+This guide tells you how to record the page views of an MD-CMS site. It also tells you how to read the records.
 
-## Choose a receiver
+## Words in this guide
 
-The renderer sends each record to the URL in `log-url:`. A receiver at that URL stores the record. MD-CMS has three receivers. They accept the same record and store the same seven columns.
+This guide uses each of these words with one meaning only.
 
-| Receiver | File | Stores in | You need | Setup |
-|---|---|---|---|---|
-| Python script | `tools/log_receiver.py` | CSV file on your server | A Linux server, a domain, an HTTPS proxy | Sections 2–9 |
-| Cloudflare Pages Function | `tools/cloudflare/functions/mdcms-log.js` | Cloudflare D1 (SQLite) | A site hosted on Cloudflare Pages | [Section 10](#10-receiver-on-cloudflare-pages-and-d1) |
-| Google Apps Script | `tools/google-apps-script/mdcms-log.gs` | A Google Sheet | A Google account | [Section 11](#11-receiver-on-google-sheets-apps-script) |
-
-The Python script keeps all data on a machine that you control. The other two store the data with Cloudflare or Google, under their terms. Name that company in your privacy notice. The reference for the `log-url:` key is in [reference-config.md → Page-view logging](reference-config.md#page-view-logging).
+| Word | Meaning |
+|---|---|
+| **renderer** | The file `index.html` of your site. It shows the pages in the browser of the reader. |
+| **record** | The data about one page view. The renderer sends one record for each page view. |
+| **log URL** | The web address that gets the records. You write it in `config.yml` as `log-url:`. |
+| **receiver** | The program at the log URL. It stores each record as one row. |
+| **row** | One stored record: one line in a CSV file, a database table or a spreadsheet. |
 
 ---
 
-## 1. How it works
+## 1. How page-view logging works
 
 ```mermaid
 flowchart LR
-    A["Reader opens a page"] --> B["Renderer (index.html)"]
-    B -- "POST one JSON record<br>(sendBeacon, text/plain)" --> C["HTTPS reverse proxy<br>(Caddy or nginx)"]
-    C -- "http://127.0.0.1:8090" --> D["tools/log_receiver.py"]
-    D -- "append 1 row" --> E[("pageviews.csv")]
+    A["Reader opens a page"] --> B["Renderer<br>(index.html)"]
+    B -- "1 record" --> C["Log URL"]
+    C --> D["Receiver"]
+    D -- "1 row" --> E[("Storage")]
 ```
 
-- The renderer sends one record each time it shows a page. It sends nothing when `log-url:` is not set.
-- The receiver writes one CSV row for each record. It writes no IP address and no access log.
-- The CSV file is an open, plain-text format. You can read it with any spreadsheet, `sqlite3`, Python or a text editor.
+1. A reader opens a page of your site.
+2. The renderer sends one record to the log URL.
+3. The receiver stores the record as one row.
 
-One record:
+The renderer sends nothing when `config.yml` has no log URL.
+
+This is one record:
 
 ```json
 {"time": "2026-12-17T09:52:50.120Z", "site": "My Docs", "page": "pages/guides/start.nb.md",
  "folder": "pages/guides", "section": "guides", "category": "nb", "session": "3f6c0a52-…"}
 ```
 
+Each row has these 7 columns:
+
 | Column | Content |
 |---|---|
-| `time` | Time of the view, UTC, ISO 8601. |
-| `site` | `sitename` from `config.yml`. Use it to separate sites that share one receiver. |
-| `page` | The file that the reader saw. A category variant keeps its suffix (`start.nb.md`). |
-| `folder` | The directory of `page`. |
-| `section` | The page's `section-id`. Empty if the page has none. |
-| `category` | The active category code. Empty when categories are off. |
-| `session` | A random id for one visit (one browser tab). A reload keeps it. A new tab gets a new id. |
+| `time` | The time of the page view. The time zone is UTC. The format is ISO 8601. |
+| `site` | The `sitename` from `config.yml`. Use it when more sites send records to one receiver. |
+| `page` | The file that the reader saw. A category variant keeps its suffix, for example `start.nb.md`. |
+| `folder` | The folder of `page`. |
+| `section` | The `section-id` of the page. It is empty when the page has no `section-id`. |
+| `category` | The active category code. It is empty when categories are off. |
+| `session` | A random id for one visit in one browser tab. A reload keeps the id. A new tab gets a new id. |
+
+No receiver stores the IP address of the reader.
 
 ---
 
-## 2. Requirements
+## 2. Choose a receiver
 
-- A Linux server with Python 3.8 or later. The receiver uses the standard library only.
+MD-CMS has 3 receivers. All 3 receivers accept the same record. All 3 receivers store the same 7 columns in a table with the name `pageviews`.
+
+| | A. Python script | B. Cloudflare Pages Function | C. Google Apps Script |
+|---|---|---|---|
+| File | `tools/log_receiver.py` | `tools/cloudflare/functions/mdcms-log.js` | `tools/google-apps-script/mdcms-log.gs` |
+| Storage | A CSV file on your server | A Cloudflare D1 database | A Google Sheet |
+| You must have | A Linux server, a domain name, an HTTPS proxy | A site on Cloudflare Pages | A Google account |
+| Who keeps the data | You | Cloudflare | Google |
+| Setup | [Section 3](#3-receiver-a-python-script-on-your-server) | [Section 4](#4-receiver-b-cloudflare-pages-function) | [Section 5](#5-receiver-c-google-apps-script) |
+
+Receiver A keeps all data on a computer that you control. Receivers B and C keep the data with a company. Write the name of that company in your privacy notice.
+
+After you install a receiver, do [section 6](#6-turn-on-logging-in-the-site).
+
+---
+
+## 3. Receiver A: Python script on your server
+
+```mermaid
+flowchart LR
+    A["Renderer"] -- "record" --> B["HTTPS proxy<br>(Caddy or nginx)"]
+    B -- "http://127.0.0.1:8090" --> C["tools/log_receiver.py"]
+    C -- "1 row" --> D[("pageviews.csv")]
+```
+
+### 3.1 Requirements
+
+- A Linux server with Python 3.8 or later. The receiver uses only the Python standard library.
 - A domain name that points to the server.
-- An HTTPS reverse proxy. If your site uses HTTPS, the browser blocks a plain `http://` log URL.
+- An HTTPS proxy. When your site uses HTTPS, the browser blocks a log URL that starts with `http://`.
 
-The examples use these values. Replace them with your own.
+The examples use these values. Replace them with your values.
 
 | Value | Example |
 |---|---|
@@ -64,9 +97,7 @@ The examples use these values. Replace them with your own.
 | Receiver port | `8090` |
 | CSV file | `/var/lib/mdcms-log/pageviews.csv` |
 
----
-
-## 3. Install the receiver
+### 3.2 Install the receiver
 
 Do these steps on the server.
 
@@ -76,27 +107,32 @@ Do these steps on the server.
    sudo useradd --system --no-create-home --shell /usr/sbin/nologin mdcms-log
    ```
 
-2. Create the data directory:
+2. Create the data folder:
 
    ```bash
    sudo install -d -o mdcms-log -g mdcms-log -m 750 /var/lib/mdcms-log
    ```
 
-3. Download the receiver script:
+3. Download the receiver:
 
    ```bash
    sudo curl -fsSL -o /usr/local/bin/mdcms-log-receiver \
      https://raw.githubusercontent.com/kbenestad/mdcms/main/tools/log_receiver.py
+   ```
+
+4. Make the receiver executable:
+
+   ```bash
    sudo chmod 755 /usr/local/bin/mdcms-log-receiver
    ```
 
-4. Read the script before you run it. It is 60 lines:
+5. Read the receiver before you run it. It has 60 lines:
 
    ```bash
    less /usr/local/bin/mdcms-log-receiver
    ```
 
-5. Create the systemd service file `/etc/systemd/system/mdcms-log.service`:
+6. Create the file `/etc/systemd/system/mdcms-log.service` with this content:
 
    ```ini
    [Unit]
@@ -117,14 +153,19 @@ Do these steps on the server.
    WantedBy=multi-user.target
    ```
 
-6. Start the service:
+7. Load the new service file:
 
    ```bash
    sudo systemctl daemon-reload
+   ```
+
+8. Start the service. The service also starts each time the server starts:
+
+   ```bash
    sudo systemctl enable --now mdcms-log
    ```
 
-7. Make sure that the service runs:
+9. Make sure that the service runs:
 
    ```bash
    systemctl status mdcms-log
@@ -132,308 +173,179 @@ Do these steps on the server.
 
    The status must show `active (running)`.
 
-8. Send a test record to the receiver:
+10. Send a test record to the receiver:
 
-   ```bash
-   curl -i -X POST -H 'Content-Type: text/plain' \
-     --data '{"time":"2026-01-01T00:00:00Z","site":"test","page":"pages/test.md"}' \
-     http://127.0.0.1:8090/
-   ```
+    ```bash
+    curl -i -X POST -H 'Content-Type: text/plain' \
+      --data '{"time":"2026-01-01T00:00:00Z","site":"test","page":"pages/test.md"}' \
+      http://127.0.0.1:8090/
+    ```
 
-   The response must be `HTTP/1.0 204 No Content`.
+    The response must be `HTTP/1.0 204 No Content`.
 
-9. Look at the CSV file:
+11. Look at the CSV file:
 
-   ```bash
-   sudo cat /var/lib/mdcms-log/pageviews.csv
-   ```
+    ```bash
+    sudo cat /var/lib/mdcms-log/pageviews.csv
+    ```
 
-   The file must have a header row and one row for `pages/test.md`.
+    The file must have a header row and one row for `pages/test.md`.
 
-10. Remove the test row. Delete the file, and the receiver creates it again with a new header:
+12. Delete the CSV file. This removes the test row. The receiver makes a new file with a header for the next record:
 
     ```bash
     sudo rm /var/lib/mdcms-log/pageviews.csv
     ```
 
-The receiver listens on `127.0.0.1` only. Do not open port 8090 in the firewall. The reverse proxy in step 4 is the only public access.
+The receiver accepts connections from `127.0.0.1` only. Do not open port 8090 in the firewall. The HTTPS proxy (section 3.3) is the only public access.
 
----
+### 3.3 Put an HTTPS proxy in front of the receiver
 
-## 4. Put HTTPS in front of the receiver
+Use option A or option B.
 
-Use one of the two options.
+**Option A: Caddy.** Caddy gets a Let's Encrypt certificate automatically.
 
-### Option A: Caddy
+1. Add this block to `/etc/caddy/Caddyfile`:
 
-Caddy gets a Let's Encrypt certificate automatically. Add this block to `/etc/caddy/Caddyfile`:
-
-```
-log.example.org {
-    handle /mdcms-log {
-        reverse_proxy 127.0.0.1:8090
-    }
-    handle {
-        respond 404
-    }
-}
-```
-
-Reload Caddy:
-
-```bash
-sudo systemctl reload caddy
-```
-
-### Option B: nginx
-
-Add this `location` to the `server` block for `log.example.org`. That block must already have a TLS certificate (for example from `certbot --nginx`).
-
-```nginx
-location = /mdcms-log {
-    access_log off;
-    client_max_body_size 4k;
-    proxy_pass http://127.0.0.1:8090;
-}
-```
-
-Test and reload nginx:
-
-```bash
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-`access_log off` stops nginx from writing IP addresses to its own log. Caddy writes no access log unless you add a `log` directive. If you keep the proxy log, the IP addresses are stored there, not in the CSV.
-
-### Test from outside the server
-
-Do this step on your own computer:
-
-```bash
-curl -i -X POST -H 'Content-Type: text/plain' \
-  --data '{"time":"2026-01-01T00:00:00Z","site":"test","page":"pages/test.md"}' \
-  https://log.example.org/mdcms-log
-```
-
-The response must be `204`. Then delete the test row again (section 3, step 10).
-
----
-
-## 5. Turn on logging in the site
-
-1. Open the site's `config.yml`.
-2. Add this line, or remove the `#` from the commented-out line:
-
-   ```yaml
-   log-url: "https://log.example.org/mdcms-log"
+   ```
+   log.example.org {
+       handle /mdcms-log {
+           reverse_proxy 127.0.0.1:8090
+       }
+       handle {
+           respond 404
+       }
+   }
    ```
 
-   Or use the CLI. Run `mdcms config <site-name>`, select **Page-view logging**, answer `y`, and type the URL.
-
-3. Publish `config.yml` the same way that you publish the site (for example `git push`). You do not need to run `mdcms build`: the renderer reads `config.yml` when the page loads.
-
-### Make sure that it works
-
-1. Open the site in a browser.
-2. Open the developer tools (F12) and select the **Network** tab.
-3. Open a page of the site.
-4. Find a request to `mdcms-log`. Its type is `ping` or `beacon`, and its status is `204`.
-5. On the server, look at the last row of the CSV file:
+2. Load the new configuration:
 
    ```bash
-   sudo tail -n 3 /var/lib/mdcms-log/pageviews.csv
+   sudo systemctl reload caddy
    ```
 
-### Turn off logging
+Caddy writes no access log when the Caddyfile has no `log` directive.
 
-Remove the `log-url:` line from `config.yml` and publish it. The renderer then sends nothing.
+**Option B: nginx.** The `server` block for `log.example.org` must already have a TLS certificate, for example from `certbot --nginx`.
 
-Or run `mdcms config <site-name>`, select **Page-view logging**, and answer `n`. This sets `log-url: ""`, which also turns logging off.
+1. Add this `location` block to that `server` block:
 
----
+   ```nginx
+   location = /mdcms-log {
+       access_log off;
+       client_max_body_size 4k;
+       proxy_pass http://127.0.0.1:8090;
+   }
+   ```
 
-## 6. Read the data
-
-The CSV file has one header row and one row per page view:
-
-```
-time,site,page,folder,section,category,session
-2026-12-17T09:52:50.120Z,My Docs,pages/home.md,pages,,en,3f6c0a52-…
-```
-
-Copy the file from the server to your computer first:
-
-```bash
-scp server.example.org:/var/lib/mdcms-log/pageviews.csv .
-```
-
-If your user cannot read the file, add your user to the `mdcms-log` group on the server: `sudo usermod -aG mdcms-log $USER`, then log in again.
-
-### Option A: a spreadsheet
-
-1. Open `pageviews.csv` in LibreOffice Calc (or any spreadsheet).
-2. In the import dialog, set **Separated by** to **Comma** and the character set to **UTF-8**.
-3. Select the header row and turn on the filter (**Data → AutoFilter**).
-4. Filter on `site`, `folder`, `section` or `category`.
-5. For counts, insert a pivot table (**Insert → Pivot Table**): put `page` in **Row Fields** and `page` again in **Data Fields** with the function **Count**.
-
-### Option B: SQLite
-
-SQLite is a public-domain, single-file database. You need version 3.32 or later for `.import --csv`. Install it with `sudo apt install sqlite3` (Debian, Ubuntu, Raspberry Pi OS) or `brew install sqlite` (macOS).
-
-1. Import the CSV into a database file:
+2. Test the configuration:
 
    ```bash
-   sqlite3 pageviews.db ".import --csv pageviews.csv views"
+   sudo nginx -t
    ```
 
-   The first row becomes the column names. To import again after you copy a new CSV, delete `pageviews.db` first.
-
-2. Open the database:
+3. Load the new configuration:
 
    ```bash
-   sqlite3 -box pageviews.db
+   sudo systemctl reload nginx
    ```
 
-3. Run the queries that you need. Each query is one command.
+`access_log off` stops nginx from writing IP addresses to its access log. When you keep a proxy access log, the IP addresses are in that log.
 
-Views per page, most viewed first:
+### 3.4 Test from outside the server
 
-```sql
-SELECT page, COUNT(*) AS views
-FROM views GROUP BY page ORDER BY views DESC LIMIT 20;
-```
+1. On your computer, send a test record:
 
-Views per day:
+   ```bash
+   curl -i -X POST -H 'Content-Type: text/plain' \
+     --data '{"time":"2026-01-01T00:00:00Z","site":"test","page":"pages/test.md"}' \
+     https://log.example.org/mdcms-log
+   ```
 
-```sql
-SELECT substr(time, 1, 10) AS day, COUNT(*) AS views
-FROM views GROUP BY day ORDER BY day;
-```
+   The response must be `204`.
 
-Views and visits per site:
+2. On the server, delete the CSV file again (section 3.2, step 12).
 
-```sql
-SELECT site, COUNT(*) AS views, COUNT(DISTINCT session) AS visits
-FROM views GROUP BY site;
-```
-
-Views per category (for example per language):
-
-```sql
-SELECT category, COUNT(*) AS views
-FROM views GROUP BY category ORDER BY views DESC;
-```
-
-Views per section:
-
-```sql
-SELECT section, COUNT(*) AS views
-FROM views GROUP BY section ORDER BY views DESC;
-```
-
-Pages per visit (average):
-
-```sql
-SELECT ROUND(AVG(n), 1) AS pages_per_visit
-FROM (SELECT COUNT(*) AS n FROM views WHERE session != '' GROUP BY session);
-```
-
-First page of each visit (entry pages):
-
-```sql
-SELECT page, COUNT(*) AS entries
-FROM views v
-WHERE time = (SELECT MIN(time) FROM views WHERE session = v.session)
-  AND session != ''
-GROUP BY page ORDER BY entries DESC LIMIT 20;
-```
-
-Export a result to a new CSV file:
-
-```bash
-sqlite3 -csv -header pageviews.db \
-  "SELECT page, COUNT(*) AS views FROM views GROUP BY page ORDER BY views DESC;" > top-pages.csv
-```
-
-### Times
-
-`time` is in UTC. To show the local time in a query, add an offset. This example is for Thailand (UTC+7):
-
-```sql
-SELECT datetime(substr(time, 1, 19), '+7 hours') AS local_time, page FROM views;
-```
+Then do [section 6](#6-turn-on-logging-in-the-site).
 
 ---
 
-## 7. Keep the file small and delete old data
+## 4. Receiver B: Cloudflare Pages Function
 
-The receiver opens the file again for each record. You can move the file while the receiver runs. The receiver then starts a new file with a new header.
-
-Start a new file each month:
-
-```bash
-sudo mv /var/lib/mdcms-log/pageviews.csv /var/lib/mdcms-log/pageviews-$(date +%Y-%m).csv
-```
-
-Delete monthly files that are older than 12 months:
-
-```bash
-sudo find /var/lib/mdcms-log -name 'pageviews-*.csv' -mtime +365 -delete
-```
-
-To do both automatically, put the two commands in a monthly cron job for root (`sudo crontab -e`):
-
-```
-0 0 1 * * mv /var/lib/mdcms-log/pageviews.csv /var/lib/mdcms-log/pageviews-$(date -d yesterday +\%Y-\%m).csv; find /var/lib/mdcms-log -name 'pageviews-*.csv' -mtime +365 -delete
-```
-
-Set the retention time that your privacy notice gives. See the privacy note in [reference-config.md → Page-view logging](reference-config.md#page-view-logging).
-
----
-
-## 8. Limits
-
-- **Not every view arrives.** Ad blockers and some privacy settings block requests to log URLs. A browser without `navigator.sendBeacon` sends nothing. Treat the counts as a lower limit.
-- **No bot filter.** Crawlers that run JavaScript can create rows.
-- **No security on the endpoint.** Anybody who knows the log URL can post fake rows. The receiver accepts records of 4 KB or less and cuts each field to 500 characters, so a flood cannot write very large rows, but it can fill the disk over time. Use the retention steps in section 7, and rate-limit the URL in the proxy if this is a risk.
-- **One file, one process.** The receiver handles one request at a time. This is sufficient for a documentation or blog site. For a site with many views per second, use a different collector.
-
----
-
-## 9. Troubleshooting
-
-| Symptom | Cause | Action |
-|---|---|---|
-| No `mdcms-log` request in the Network tab | `log-url:` is not in the published `config.yml`, or the browser shows an old copy | Open `config.yml` on the live site and look for the key. Reload the page with Ctrl+Shift+R. |
-| Request is blocked (`blocked:mixed-content`) | The site uses HTTPS and the log URL uses HTTP | Use an `https://` log URL (section 4). |
-| Request is blocked by the client (`ERR_BLOCKED_BY_CLIENT`) | An ad blocker in your browser | Test in a private window without extensions. |
-| Status `502` | The receiver does not run | `systemctl status mdcms-log` and `journalctl -u mdcms-log -n 50`. |
-| Status `400` | The record is not JSON, or it has no `page` | Look at the request body in the Network tab. |
-| Status `413` | The record is empty or larger than 4 KB | Look at the request body in the Network tab. |
-| Status `404` | The path in the proxy does not match the path in `log-url:` | Make the two paths the same (`/mdcms-log`). |
-| `Permission denied` in the journal | The service user cannot write the data directory | `sudo chown mdcms-log:mdcms-log /var/lib/mdcms-log` |
-
----
-
-## 10. Receiver on Cloudflare Pages and D1
-
-Use this receiver when Cloudflare Pages hosts the site. The function runs on the same domain as the site, so you need no extra server, domain or HTTPS proxy. D1 is Cloudflare's SQLite database.
+Use receiver B when Cloudflare Pages hosts your site. Receiver B runs on the same domain as your site. Thus you do not need a server, a domain name or an HTTPS proxy.
 
 ```mermaid
 flowchart LR
-    A["Renderer"] -- "POST /mdcms-log" --> B["functions/mdcms-log.js<br>(Pages Function)"]
-    B -- "INSERT 1 row" --> C[("D1 database<br>table pageviews")]
+    A["Renderer"] -- "record" --> B["https://docs.example.org/mdcms-log<br>(functions/mdcms-log.js)"]
+    B -- "1 row" --> C[("D1 database mdcms-log<br>table pageviews")]
 ```
 
-### Requirements
+### 4.1 How a file becomes a URL
 
-- A Cloudflare account and a Pages project for the site.
-- Node.js 18 or later on your computer, for the `wrangler` command (`npx wrangler` downloads it).
+Cloudflare Pages looks for a folder with the name `functions` in your project. Each `.js` file in that folder becomes one URL on your site.
 
-### Install
+To get the URL, Cloudflare does 2 things to the file path:
 
-Do these steps on your computer.
+1. It removes `functions/` from the start.
+2. It removes `.js` from the end.
+
+The remaining text is the path of the URL. Examples for the site `https://docs.example.org`:
+
+| File in your project | URL on your site |
+|---|---|
+| `functions/mdcms-log.js` | `https://docs.example.org/mdcms-log` |
+| `functions/stats.js` | `https://docs.example.org/stats` |
+| `functions/api/hello.js` | `https://docs.example.org/api/hello` |
+
+Receiver B is the file `mdcms-log.js`. Put it in `functions/`. Then the log URL is `https://<your-domain>/mdcms-log`.
+
+The `functions` folder must be in the **project root**. The project root is a different folder for each publish method:
+
+| How you publish | Project root |
+|---|---|
+| Cloudflare builds from your Git repository | The top folder of the repository |
+| You run `npx wrangler pages deploy <folder>` | The folder where you run the command |
+
+Example: your Git repository has the site in the folder `site/`. Cloudflare publishes `site/` (the **Build output directory**). Then the files are:
+
+```
+my-repository/            ← project root
+├── functions/
+│   └── mdcms-log.js      ← receiver B
+└── site/                 ← build output directory
+    ├── index.html
+    ├── config.yml
+    └── pages/
+```
+
+Example: your site is at the top of the Git repository. Then the files are:
+
+```
+my-repository/            ← project root and build output directory
+├── functions/
+│   └── mdcms-log.js      ← receiver B
+├── index.html
+├── config.yml
+└── pages/
+```
+
+### 4.2 Requirements
+
+- A Cloudflare account.
+- A Cloudflare Pages project for your site.
+- Node.js 18 or later on your computer. Node.js gives the command `npx wrangler`.
+
+The examples use these values. Replace them with your values.
+
+| Value | Example |
+|---|---|
+| Site | `https://docs.example.org` |
+| Log URL | `https://docs.example.org/mdcms-log` |
+| D1 database | `mdcms-log` |
+
+### 4.3 Install the receiver
+
+Do steps 1 to 6 on your computer, in the project root.
 
 1. Log in to Cloudflare:
 
@@ -441,161 +353,464 @@ Do these steps on your computer.
    npx wrangler login
    ```
 
-2. Create the database. `--location apac` keeps it near readers in Asia. Other values: `weur`, `eeur`, `oc`, `wnam`, `enam`. To keep the data inside the EU, use `--jurisdiction eu` instead.
+2. Create the D1 database. `--location apac` puts the database near readers in Asia:
 
    ```bash
    npx wrangler d1 create mdcms-log --location apac
    ```
 
-3. Create the table:
+   Other locations: `weur`, `eeur`, `oc`, `wnam`, `enam`. To keep the data in the EU, use `--jurisdiction eu` and no `--location`.
+
+3. Download the table definition:
 
    ```bash
-   npx wrangler d1 execute mdcms-log --remote --file tools/cloudflare/schema.sql
+   curl -fsSL -o schema.sql \
+     https://raw.githubusercontent.com/kbenestad/mdcms/main/tools/cloudflare/schema.sql
    ```
 
-4. Copy the function into the Pages project. The `functions/` folder goes in the project root: the root of the Git repository if Cloudflare builds from Git, or the folder where you run `wrangler pages deploy`.
+4. Create the table `pageviews` in the database:
+
+   ```bash
+   npx wrangler d1 execute mdcms-log --remote --file schema.sql
+   ```
+
+5. Create the `functions` folder:
 
    ```bash
    mkdir -p functions
-   cp tools/cloudflare/functions/mdcms-log.js functions/
    ```
 
-   The file name sets the URL: `functions/mdcms-log.js` answers `https://<your-site>/mdcms-log`.
-
-5. Connect the database to the function. In the Cloudflare dashboard, go to **Workers & Pages** > your project > **Settings** > **Bindings** > **Add** > **D1 database bindings**. Set **Variable name** to `DB`. Set **D1 database** to `mdcms-log`. Save.
-
-6. Publish the site again (for example `git push`, or `npx wrangler pages deploy <site-folder>`). The binding works only after a new deployment.
-
-7. Set the log URL in `config.yml`, then publish again:
-
-   ```yaml
-   log-url: "https://<your-site>/mdcms-log"
-   ```
-
-   Or run `mdcms config <site-name>` and select **Page-view logging**.
-
-### Make sure that it works
-
-1. Open a page of the site. In the developer tools (F12), **Network** tab, find the `mdcms-log` request. Its status must be `204`.
-2. Read the last rows:
+6. Download receiver B into the `functions` folder:
 
    ```bash
-   npx wrangler d1 execute mdcms-log --remote --command "SELECT * FROM pageviews ORDER BY id DESC LIMIT 5"
+   curl -fsSL -o functions/mdcms-log.js \
+     https://raw.githubusercontent.com/kbenestad/mdcms/main/tools/cloudflare/functions/mdcms-log.js
    ```
 
-### Read the data
+Do steps 7 to 13 in the Cloudflare dashboard. These steps connect the database to receiver B.
 
-Run a query in D1 directly:
+7. Open [dash.cloudflare.com](https://dash.cloudflare.com).
+8. Select **Workers & Pages**.
+9. Select your Pages project.
+10. Select **Settings** > **Bindings** > **Add** > **D1 database bindings**.
+11. In **Variable name**, type `DB`.
+12. In **D1 database**, select `mdcms-log`.
+13. Select **Save**.
+
+14. Publish your site again, with the new `functions` folder. For Git: commit the folder, then push. For Wrangler: run `npx wrangler pages deploy <folder>`. The database connection works only after this new publish.
+
+Then do [section 6](#6-turn-on-logging-in-the-site). Use the log URL `https://<your-domain>/mdcms-log`.
+
+### 4.4 Set what happens at the daily limit
+
+The free plan allows 100,000 function requests per day. When your account uses all of them, Cloudflare does one of 2 things:
+
+| Setting | Result |
+|---|---|
+| **Fail open** (default) | Your site works. The records are lost until 00:00 UTC. |
+| **Fail closed** | Your site shows an error page until 00:00 UTC. |
+
+Keep **Fail open**. Then logging can never stop your site.
+
+1. In your Pages project, select **Settings** > **Runtime**.
+2. Make sure that **Fail open / closed** shows **Fail open**.
+
+---
+
+## 5. Receiver C: Google Apps Script
+
+Use receiver C when you have no server and do not use Cloudflare. You need only a Google account. Receiver C writes each record as one row in a Google Sheet.
+
+```mermaid
+flowchart LR
+    A["Renderer"] -- "record" --> B["https://script.google.com/macros/s/…/exec<br>(mdcms-log.gs)"]
+    B -- "1 row" --> C[("Google Sheet<br>tab pageviews")]
+```
+
+### 5.1 Install the receiver
+
+1. Open [sheets.new](https://sheets.new). Google makes a new, empty spreadsheet.
+2. Give the spreadsheet a name, for example `MD-CMS page views`.
+3. Select **Extensions** > **Apps Script**. A new browser tab opens with the file `Code.gs`.
+4. Delete all text in `Code.gs`.
+5. Open [mdcms-log.gs](https://raw.githubusercontent.com/kbenestad/mdcms/main/tools/google-apps-script/mdcms-log.gs). Copy all its text.
+6. Paste the text into `Code.gs`.
+7. Select **Save** (Ctrl+S).
+8. Select **Deploy** > **New deployment**.
+9. Select the gear icon next to **Select type**.
+10. Select **Web app**.
+11. Set **Execute as** to **Me**.
+12. Set **Who has access** to **Anyone**. The renderer does not log in to Google. With other values, Google blocks all records.
+13. Select **Deploy**.
+14. Select **Authorize access**. Select your Google account.
+15. Google shows "Google hasn't verified this app". This is because you wrote the script. Select **Advanced** > **Go to … (unsafe)**.
+16. Select **Allow**.
+17. Copy the **Web app URL**. It ends with `/exec`. This is your log URL.
+
+Then do [section 6](#6-turn-on-logging-in-the-site). Use the Web app URL as the log URL.
+
+Receiver C makes the tab `pageviews` and its header row when it gets the first record.
+
+### 5.2 Test the receiver
+
+1. On your computer, send a test record. Replace `<deployment-id>` with the text in your Web app URL:
+
+   ```bash
+   curl -sL -H 'Content-Type: text/plain' \
+     -d '{"time":"2026-01-01T00:00:00Z","site":"test","page":"pages/test.md"}' \
+     'https://script.google.com/macros/s/<deployment-id>/exec'
+   ```
+
+   The response must be `ok`.
+
+2. Open the spreadsheet. The tab `pageviews` must have a row for `pages/test.md`.
+3. Delete the test row.
+
+Receiver C cannot send an HTTP error status. It sends one of these words:
+
+| Response | Meaning |
+|---|---|
+| `ok` | Receiver C stored the record. |
+| `too large` | The record is empty or larger than 4 KB. |
+| `bad json` | The record is not JSON. |
+| `no page` | The record has no `page`. |
+
+### 5.3 Change the script
+
+After you change the script, the Web app URL runs the old script. Do these steps to publish the change and keep the same URL:
+
+1. Select **Deploy** > **Manage deployments**.
+2. Select the pencil icon.
+3. In **Version**, select **New version**.
+4. Select **Deploy**.
+
+Do not use **New deployment** for a change. **New deployment** makes a new URL. Then you must change the log URL in `config.yml`.
+
+---
+
+## 6. Turn on logging in the site
+
+Do this section after you install a receiver.
+
+1. Open the `config.yml` of your site.
+2. Find the line `# log-url:`. If there is no such line, go to step 4.
+3. Remove the `#` and the space at the start of the line.
+4. Set the line to your log URL:
+
+   ```yaml
+   log-url: "https://log.example.org/mdcms-log"
+   ```
+
+5. Publish `config.yml` in the usual way, for example with `git push`.
+
+You can also do steps 1 to 4 with the CLI:
+
+1. Run `mdcms config <site-name>`.
+2. Select **Page-view logging**.
+3. Type `y`.
+4. Type your log URL.
+
+You do not need `mdcms build`. The renderer reads `config.yml` each time a page loads.
+
+### 6.1 Make sure that logging works
+
+1. Open your site in a browser.
+2. Push F12. The developer tools open.
+3. Select the **Network** tab.
+4. Open a page of your site.
+5. Find the request to your log URL. Its type is `ping` or `beacon`.
+6. Look at the status of the request:
+
+   | Receiver | Correct status |
+   |---|---|
+   | A. Python script | `204` |
+   | B. Cloudflare Pages Function | `204` |
+   | C. Google Apps Script | `302`. Google sends a redirect after the script runs. |
+
+7. Look at the storage. It must have a new row.
+
+   | Receiver | Command or action |
+   |---|---|
+   | A | On the server: `sudo tail -n 3 /var/lib/mdcms-log/pageviews.csv` |
+   | B | `npx wrangler d1 execute mdcms-log --remote --command "SELECT * FROM pageviews ORDER BY id DESC LIMIT 5"` |
+   | C | Open the spreadsheet, tab `pageviews`. |
+
+### 6.2 Turn off logging
+
+1. Remove the `log-url:` line from `config.yml`.
+2. Publish `config.yml`.
+
+Or use the CLI:
+
+1. Run `mdcms config <site-name>`.
+2. Select **Page-view logging**.
+3. Type `n`. The CLI sets `log-url: ""`. The renderer then sends nothing.
+
+---
+
+## 7. Read the data
+
+### 7.1 Get the data
+
+Get a CSV file or a SQLite database file from your receiver.
+
+**Receiver A.** Copy the CSV file from the server to your computer:
+
+```bash
+scp server.example.org:/var/lib/mdcms-log/pageviews.csv .
+```
+
+If your user cannot read the file, add your user to the group `mdcms-log` on the server. Then log in again:
+
+```bash
+sudo usermod -aG mdcms-log $USER
+```
+
+**Receiver B.** Export the table to a SQL file:
+
+```bash
+npx wrangler d1 export mdcms-log --remote --table pageviews --output pageviews.sql
+```
+
+Then make a SQLite database file from it:
+
+```bash
+sqlite3 pageviews.db < pageviews.sql
+```
+
+Go to section 7.3, step 2.
+
+**Receiver C.** In the spreadsheet, open the tab `pageviews`. Select **File** > **Download** > **Comma-separated values (.csv)**. Save the file as `pageviews.csv`.
+
+Receiver C stores each value as text. Thus Sheets does not change a value into a date or a formula.
+
+### 7.2 Option A: a spreadsheet
+
+Use this option for a CSV file (receivers A and C). For receiver C, you can also do these steps in Google Sheets.
+
+1. Open `pageviews.csv` in LibreOffice Calc or in a different spreadsheet program.
+2. In the import window, set **Separated by** to **Comma**.
+3. Set **Character set** to **UTF-8**.
+4. Select the header row.
+5. Select **Data** > **AutoFilter**.
+6. Filter on `site`, `folder`, `section` or `category`.
+
+To count the views of each page:
+
+1. Select **Insert** > **Pivot Table**.
+2. Put `page` in **Row Fields**.
+3. Put `page` in **Data Fields**.
+4. Set the function to **Count**.
+
+### 7.3 Option B: SQLite
+
+SQLite is a public-domain database in one file. You need SQLite 3.32 or later.
+
+To install SQLite:
+
+- Debian, Ubuntu, Raspberry Pi OS: `sudo apt install sqlite3`
+- macOS: `brew install sqlite`
+
+1. Import the CSV file into a database file (receivers A and C). The first row gives the column names:
+
+   ```bash
+   sqlite3 pageviews.db ".import --csv pageviews.csv pageviews"
+   ```
+
+   To import a new CSV file, delete `pageviews.db` first.
+
+2. Open the database:
+
+   ```bash
+   sqlite3 -box pageviews.db
+   ```
+
+3. Type a query. Each query is one command.
+
+Views per page, most views first:
+
+```sql
+SELECT page, COUNT(*) AS views
+FROM pageviews GROUP BY page ORDER BY views DESC LIMIT 20;
+```
+
+Views per day:
+
+```sql
+SELECT substr(time, 1, 10) AS day, COUNT(*) AS views
+FROM pageviews GROUP BY day ORDER BY day;
+```
+
+Views and visits per site:
+
+```sql
+SELECT site, COUNT(*) AS views, COUNT(DISTINCT session) AS visits
+FROM pageviews GROUP BY site;
+```
+
+Views per category, for example per language:
+
+```sql
+SELECT category, COUNT(*) AS views
+FROM pageviews GROUP BY category ORDER BY views DESC;
+```
+
+Views per section:
+
+```sql
+SELECT section, COUNT(*) AS views
+FROM pageviews GROUP BY section ORDER BY views DESC;
+```
+
+Average number of pages per visit:
+
+```sql
+SELECT ROUND(AVG(n), 1) AS pages_per_visit
+FROM (SELECT COUNT(*) AS n FROM pageviews WHERE session != '' GROUP BY session);
+```
+
+First page of each visit:
+
+```sql
+SELECT page, COUNT(*) AS entries
+FROM pageviews v
+WHERE time = (SELECT MIN(time) FROM pageviews WHERE session = v.session)
+  AND session != ''
+GROUP BY page ORDER BY entries DESC LIMIT 20;
+```
+
+To write a result to a new CSV file, run this command in the terminal (not in `sqlite3`):
+
+```bash
+sqlite3 -csv -header pageviews.db \
+  "SELECT page, COUNT(*) AS views FROM pageviews GROUP BY page ORDER BY views DESC;" > top-pages.csv
+```
+
+For receiver B, you can also send a query to D1 directly:
 
 ```bash
 npx wrangler d1 execute mdcms-log --remote --command "SELECT page, COUNT(*) AS views FROM pageviews GROUP BY page ORDER BY views DESC LIMIT 20"
 ```
 
-Or copy all data to a local SQLite file, then use the queries in section 6, Option B. In those queries, change the table name `views` to `pageviews`.
+### 7.4 Local time
 
-```bash
-npx wrangler d1 export mdcms-log --remote --table pageviews --output pageviews.sql
-sqlite3 pageviews.db < pageviews.sql
-sqlite3 -box pageviews.db
+The `time` column is in UTC. To show the local time, add the offset of your time zone. This example is for Thailand (UTC+7):
+
+```sql
+SELECT datetime(substr(time, 1, 19), '+7 hours') AS local_time, page FROM pageviews;
 ```
 
-### Delete old data
+---
 
-Delete rows that are older than 12 months:
+## 8. Delete old data
+
+Keep the data only for the time that your privacy notice gives. Also read the privacy note in [reference-config.md → Page-view logging](reference-config.md#page-view-logging).
+
+### 8.1 Receiver A
+
+The receiver opens the CSV file again for each record. Thus you can move the file while the receiver runs. The receiver then makes a new file with a header.
+
+1. Move the current file to a monthly file:
+
+   ```bash
+   sudo mv /var/lib/mdcms-log/pageviews.csv /var/lib/mdcms-log/pageviews-$(date +%Y-%m).csv
+   ```
+
+2. Delete the monthly files that are older than 12 months:
+
+   ```bash
+   sudo find /var/lib/mdcms-log -name 'pageviews-*.csv' -mtime +365 -delete
+   ```
+
+To do steps 1 and 2 automatically each month:
+
+1. Open the cron table of root:
+
+   ```bash
+   sudo crontab -e
+   ```
+
+2. Add this line:
+
+   ```
+   0 0 1 * * mv /var/lib/mdcms-log/pageviews.csv /var/lib/mdcms-log/pageviews-$(date -d yesterday +\%Y-\%m).csv; find /var/lib/mdcms-log -name 'pageviews-*.csv' -mtime +365 -delete
+   ```
+
+### 8.2 Receiver B
+
+Delete the rows that are older than 12 months:
 
 ```bash
 npx wrangler d1 execute mdcms-log --remote --command "DELETE FROM pageviews WHERE time < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-12 months')"
 ```
 
-### Limits
+### 8.3 Receiver C
 
-- **Free plan: 100,000 function requests per day** for all Pages Functions and Workers in the account. The count resets at 00:00 UTC. Static files (pages, images) do not count.
-- **When the limit is reached**, the setting **Settings** > **Runtime** > **Fail open / closed** decides what happens. **Fail open** (the default) serves the site as usual, and log records are lost until 00:00 UTC. Keep it on **Fail open**, so that logging can never stop the site.
-- **D1 free plan: 500 MB per database.** One row is approximately 200 bytes, so 500 MB holds more than 2 million views. Use the delete command above to stay below the limit.
-- The other limits in section 8 also apply. Anybody can post fake rows to the URL.
-
-### Troubleshooting
-
-| Symptom | Cause | Action |
-|---|---|---|
-| Status `404` or `405` | The function is not deployed, or `functions/` is in the wrong folder | Look for the function in the dashboard: your project > **Functions**. Do step 4 again. |
-| Status `500` | No `DB` binding, or no `pageviews` table | Do step 5 and publish again. Do step 3. |
-| Status `404` on a day with many views, after it worked before | The daily limit was reached, and fail open now serves the site without the function | Wait until 00:00 UTC, or use a paid plan. |
+1. In the spreadsheet, select the old rows. Do not select the header row.
+2. Right-click the rows.
+3. Select **Delete rows**.
 
 ---
 
-## 11. Receiver on Google Sheets (Apps Script)
+## 9. Limits
 
-Use this receiver when you have no server and do not use Cloudflare. Each page view becomes one row in a Google Sheet. It works with a free Google account.
+### 9.1 All receivers
 
-```mermaid
-flowchart LR
-    A["Renderer"] -- "POST" --> B["Apps Script web app<br>(script.google.com/…/exec)"]
-    B -- "append 1 row" --> C[("Google Sheet<br>tab pageviews")]
-```
+- **Some views do not arrive.** Ad blockers and some privacy settings block the records. A browser without `navigator.sendBeacon` sends no records. Thus the counts are a minimum.
+- **No filter for bots.** A crawler that runs JavaScript can make rows.
+- **No access control.** A person who knows the log URL can send false records. Each receiver accepts records of 4 KB or less. Each receiver cuts each value to 500 characters. But a large number of false records can fill the storage. Delete old data regularly (section 8).
 
-### Install
+### 9.2 Receiver A
 
-1. Go to [sheets.new](https://sheets.new) and create an empty spreadsheet. Give it a name, for example `MD-CMS page views`.
-2. Select **Extensions** > **Apps Script**.
-3. Delete the code in `Code.gs`. Paste the full content of `tools/google-apps-script/mdcms-log.gs`. Select **Save** (Ctrl+S).
-4. Select **Deploy** > **New deployment**.
-5. Select the gear icon next to **Select type**, then select **Web app**.
-6. Set **Execute as** to **Me**. Set **Who has access** to **Anyone**. The renderer sends no Google sign-in, so other values block every record.
-7. Select **Deploy**. Select **Authorize access** and allow the script to edit your spreadsheets. Google shows "Google hasn't verified this app" because you wrote the script: select **Advanced** > **Go to … (unsafe)**.
-8. Copy the **Web app URL**. It ends in `/exec`.
-9. Set the log URL in `config.yml`, then publish the site:
+- The receiver does one request at a time. This is sufficient for a documentation site or a blog. For many views each second, use a different receiver.
+- To stop a flood of false records, set a rate limit for the log URL in the HTTPS proxy.
 
-   ```yaml
-   log-url: "https://script.google.com/macros/s/<deployment-id>/exec"
-   ```
+### 9.3 Receiver B
 
-   Or run `mdcms config <site-name>` and select **Page-view logging**.
+- **100,000 function requests per day** on the free plan. This limit is for all Pages Functions and Workers in your Cloudflare account. The count starts again at 00:00 UTC. Static files, for example pages and images, are not in the count.
+- **500 MB for each D1 database** on the free plan. One row is approximately 200 bytes. Thus 500 MB holds more than 2 million rows.
 
-The script creates the tab `pageviews` and its header row with the first record.
+### 9.4 Receiver C
 
-### Make sure that it works
+- **10 million cells for each Google spreadsheet.** One row uses 7 cells. Thus one spreadsheet holds approximately 1.4 million rows.
+- **Slow.** Receiver C needs more time for each record than receivers A and B. A free Google account runs a maximum of 30 copies of the script at the same time. When more than 30 records arrive at the same time, some records are lost. This is sufficient for a small site.
+- **Google gets the request.** Google does not give the IP address of the reader to the script. But the servers of Google get the request.
 
-1. Open a page of the site. In the developer tools (F12), **Network** tab, find the request to `script.google.com`. A status `302` is correct: Google sends a redirect after the script runs.
-2. Open the spreadsheet. The tab `pageviews` has a new row.
+---
 
-To test without the site, run this on your computer. The reply must be `ok`:
+## 10. Troubleshooting
 
-```bash
-curl -sL -H 'Content-Type: text/plain' \
-  -d '{"time":"2026-12-18T00:00:00Z","site":"test","page":"pages/home.md"}' \
-  'https://script.google.com/macros/s/<deployment-id>/exec'
-```
+### 10.1 All receivers
 
-The reply is `too large`, `bad json` or `no page` if the script refused the record. Then delete the test row in the sheet.
-
-### Change the script
-
-If you edit the script, the web app keeps the old code until you deploy a new version. Select **Deploy** > **Manage deployments** > the pencil icon > **Version** > **New version** > **Deploy**. The URL stays the same. **New deployment** makes a new URL, and then you must change `log-url:`.
-
-### Read the data
-
-- Use the sheet directly: **Data** > **Create a filter**, or **Insert** > **Pivot table** with `page` in **Rows** and `page` in **Values** (**COUNTA**).
-- Or download it: **File** > **Download** > **Comma-separated values (.csv)**. The file has the same columns as the CSV of the Python receiver, so section 6 applies.
-
-The script stores every value as plain text, so Sheets never changes a value into a date or a formula. `time` is in UTC (section 6, *Times*).
-
-### Delete old data
-
-Select the old rows, then right-click > **Delete rows**. Or download the sheet as CSV each month, then delete all rows below the header.
-
-### Limits
-
-- **A Google Sheet holds 10 million cells.** One view uses 7 cells, so one sheet holds approximately 1.4 million views. Delete old rows before then.
-- **Slow.** Apps Script needs much more time per record than the other receivers. A free account runs at most 30 copies of the script at the same time, so a burst of more than 30 views at one time can lose records. This is sufficient for a small site.
-- **Google stores the data.** Google does not give the reader's IP address to the script, but Google's servers receive the request. Name Google in your privacy notice.
-- The other limits in section 8 also apply. Anybody who knows the URL can post fake rows.
-
-### Troubleshooting
-
-| Symptom | Cause | Action |
+| Problem | Cause | Action |
 |---|---|---|
-| Status `401` or `403`, or a Google sign-in page | **Who has access** is not **Anyone** | **Deploy** > **Manage deployments** > pencil > **Who has access** > **Anyone**. |
-| `curl` reply is an HTML page "Script function not found: doPost" | The script was not saved before you deployed | Save, then deploy a new version (*Change the script*). |
-| New code has no effect | The deployment still runs the old version | Deploy a new version (*Change the script*). |
-| Rows stop after you changed the script | You used **New deployment**, and the URL changed | Put the new URL in `log-url:`, or use **Manage deployments** next time. |
+| The **Network** tab shows no request to the log URL | The published `config.yml` has no log URL, or the browser shows an old copy | Open `config.yml` on the live site. Look for `log-url:`. Push Ctrl+Shift+R to load the page again. |
+| The request is blocked with `blocked:mixed-content` | The site uses HTTPS and the log URL starts with `http://` | Use a log URL that starts with `https://`. |
+| The request is blocked with `ERR_BLOCKED_BY_CLIENT` | An ad blocker in your browser | Test in a private window without extensions. |
+
+### 10.2 Receiver A
+
+| Problem | Cause | Action |
+|---|---|---|
+| Status `502` | The receiver does not run | Run `systemctl status mdcms-log`. Run `journalctl -u mdcms-log -n 50`. |
+| Status `400` | The record is not JSON, or the record has no `page` | Look at the request body in the **Network** tab. |
+| Status `413` | The record is empty or larger than 4 KB | Look at the request body in the **Network** tab. |
+| Status `404` | The path in the proxy is not the same as the path in the log URL | Use the same path in both, for example `/mdcms-log`. |
+| `Permission denied` in the journal | The user `mdcms-log` cannot write to the data folder | Run `sudo chown mdcms-log:mdcms-log /var/lib/mdcms-log`. |
+
+### 10.3 Receiver B
+
+| Problem | Cause | Action |
+|---|---|---|
+| Status `404` or `405` | The `functions` folder is not in the project root, or you did not publish again | Read section 4.1. Look for `mdcms-log` in your Pages project > **Functions**. |
+| Status `500` | The binding `DB` is missing, or the table `pageviews` is missing | Do section 4.3, steps 7 to 14. Do section 4.3, step 4. |
+| Status `404` on a day with many views, and it worked before | The account used all 100,000 requests for the day. **Fail open** now shows the site without receiver B. | Wait until 00:00 UTC, or use a paid plan. |
+
+### 10.4 Receiver C
+
+| Problem | Cause | Action |
+|---|---|---|
+| Status `401` or `403`, or a Google login page | **Who has access** is not **Anyone** | Select **Deploy** > **Manage deployments** > pencil icon. Set **Who has access** to **Anyone**. |
+| The `curl` response is an HTML page with "Script function not found: doPost" | You did not save the script before you deployed it | Save the script. Then do section 5.3. |
+| A change to the script has no effect | The Web app URL runs the old version | Do section 5.3. |
+| No new rows after a change to the script | You used **New deployment**, and the URL changed | Put the new URL in `log-url:`. Next time, do section 5.3. |
