@@ -1,6 +1,18 @@
 # Page-view logging: set up and read
 
-This guide shows how to record page views of an MD-CMS site on a server that you control, and how to read the records. The reference for the `log-url:` key is in [reference-config.md → Page-view logging](reference-config.md#page-view-logging).
+This guide shows how to record page views of an MD-CMS site, and how to read the records.
+
+## Choose a receiver
+
+The renderer sends each record to the URL in `log-url:`. A receiver at that URL stores the record. MD-CMS has three receivers. They accept the same record and store the same seven columns.
+
+| Receiver | File | Stores in | You need | Setup |
+|---|---|---|---|---|
+| Python script | `tools/log_receiver.py` | CSV file on your server | A Linux server, a domain, an HTTPS proxy | Sections 2–9 |
+| Cloudflare Pages Function | `tools/cloudflare/functions/mdcms-log.js` | Cloudflare D1 (SQLite) | A site hosted on Cloudflare Pages | [Section 10](#10-receiver-on-cloudflare-pages-and-d1) |
+| Google Apps Script | `tools/google-apps-script/mdcms-log.gs` | A Google Sheet | A Google account | [Section 11](#11-receiver-on-google-sheets-apps-script) |
+
+The Python script keeps all data on a machine that you control. The other two store the data with Cloudflare or Google, under their terms. Name that company in your privacy notice. The reference for the `log-url:` key is in [reference-config.md → Page-view logging](reference-config.md#page-view-logging).
 
 ---
 
@@ -401,3 +413,189 @@ Set the retention time that your privacy notice gives. See the privacy note in [
 | Status `413` | The record is empty or larger than 4 KB | Look at the request body in the Network tab. |
 | Status `404` | The path in the proxy does not match the path in `log-url:` | Make the two paths the same (`/mdcms-log`). |
 | `Permission denied` in the journal | The service user cannot write the data directory | `sudo chown mdcms-log:mdcms-log /var/lib/mdcms-log` |
+
+---
+
+## 10. Receiver on Cloudflare Pages and D1
+
+Use this receiver when Cloudflare Pages hosts the site. The function runs on the same domain as the site, so you need no extra server, domain or HTTPS proxy. D1 is Cloudflare's SQLite database.
+
+```mermaid
+flowchart LR
+    A["Renderer"] -- "POST /mdcms-log" --> B["functions/mdcms-log.js<br>(Pages Function)"]
+    B -- "INSERT 1 row" --> C[("D1 database<br>table pageviews")]
+```
+
+### Requirements
+
+- A Cloudflare account and a Pages project for the site.
+- Node.js 18 or later on your computer, for the `wrangler` command (`npx wrangler` downloads it).
+
+### Install
+
+Do these steps on your computer.
+
+1. Log in to Cloudflare:
+
+   ```bash
+   npx wrangler login
+   ```
+
+2. Create the database. `--location apac` keeps it near readers in Asia. Other values: `weur`, `eeur`, `oc`, `wnam`, `enam`. To keep the data inside the EU, use `--jurisdiction eu` instead.
+
+   ```bash
+   npx wrangler d1 create mdcms-log --location apac
+   ```
+
+3. Create the table:
+
+   ```bash
+   npx wrangler d1 execute mdcms-log --remote --file tools/cloudflare/schema.sql
+   ```
+
+4. Copy the function into the Pages project. The `functions/` folder goes in the project root: the root of the Git repository if Cloudflare builds from Git, or the folder where you run `wrangler pages deploy`.
+
+   ```bash
+   mkdir -p functions
+   cp tools/cloudflare/functions/mdcms-log.js functions/
+   ```
+
+   The file name sets the URL: `functions/mdcms-log.js` answers `https://<your-site>/mdcms-log`.
+
+5. Connect the database to the function. In the Cloudflare dashboard, go to **Workers & Pages** > your project > **Settings** > **Bindings** > **Add** > **D1 database bindings**. Set **Variable name** to `DB`. Set **D1 database** to `mdcms-log`. Save.
+
+6. Publish the site again (for example `git push`, or `npx wrangler pages deploy <site-folder>`). The binding works only after a new deployment.
+
+7. Set the log URL in `config.yml`, then publish again:
+
+   ```yaml
+   log-url: "https://<your-site>/mdcms-log"
+   ```
+
+   Or run `mdcms config <site-name>` and select **Page-view logging**.
+
+### Make sure that it works
+
+1. Open a page of the site. In the developer tools (F12), **Network** tab, find the `mdcms-log` request. Its status must be `204`.
+2. Read the last rows:
+
+   ```bash
+   npx wrangler d1 execute mdcms-log --remote --command "SELECT * FROM pageviews ORDER BY id DESC LIMIT 5"
+   ```
+
+### Read the data
+
+Run a query in D1 directly:
+
+```bash
+npx wrangler d1 execute mdcms-log --remote --command "SELECT page, COUNT(*) AS views FROM pageviews GROUP BY page ORDER BY views DESC LIMIT 20"
+```
+
+Or copy all data to a local SQLite file, then use the queries in section 6, Option B. In those queries, change the table name `views` to `pageviews`.
+
+```bash
+npx wrangler d1 export mdcms-log --remote --table pageviews --output pageviews.sql
+sqlite3 pageviews.db < pageviews.sql
+sqlite3 -box pageviews.db
+```
+
+### Delete old data
+
+Delete rows that are older than 12 months:
+
+```bash
+npx wrangler d1 execute mdcms-log --remote --command "DELETE FROM pageviews WHERE time < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-12 months')"
+```
+
+### Limits
+
+- **Free plan: 100,000 function requests per day** for all Pages Functions and Workers in the account. The count resets at 00:00 UTC. Static files (pages, images) do not count.
+- **When the limit is reached**, the setting **Settings** > **Runtime** > **Fail open / closed** decides what happens. **Fail open** (the default) serves the site as usual, and log records are lost until 00:00 UTC. Keep it on **Fail open**, so that logging can never stop the site.
+- **D1 free plan: 500 MB per database.** One row is approximately 200 bytes, so 500 MB holds more than 2 million views. Use the delete command above to stay below the limit.
+- The other limits in section 8 also apply. Anybody can post fake rows to the URL.
+
+### Troubleshooting
+
+| Symptom | Cause | Action |
+|---|---|---|
+| Status `404` or `405` | The function is not deployed, or `functions/` is in the wrong folder | Look for the function in the dashboard: your project > **Functions**. Do step 4 again. |
+| Status `500` | No `DB` binding, or no `pageviews` table | Do step 5 and publish again. Do step 3. |
+| Status `404` on a day with many views, after it worked before | The daily limit was reached, and fail open now serves the site without the function | Wait until 00:00 UTC, or use a paid plan. |
+
+---
+
+## 11. Receiver on Google Sheets (Apps Script)
+
+Use this receiver when you have no server and do not use Cloudflare. Each page view becomes one row in a Google Sheet. It works with a free Google account.
+
+```mermaid
+flowchart LR
+    A["Renderer"] -- "POST" --> B["Apps Script web app<br>(script.google.com/…/exec)"]
+    B -- "append 1 row" --> C[("Google Sheet<br>tab pageviews")]
+```
+
+### Install
+
+1. Go to [sheets.new](https://sheets.new) and create an empty spreadsheet. Give it a name, for example `MD-CMS page views`.
+2. Select **Extensions** > **Apps Script**.
+3. Delete the code in `Code.gs`. Paste the full content of `tools/google-apps-script/mdcms-log.gs`. Select **Save** (Ctrl+S).
+4. Select **Deploy** > **New deployment**.
+5. Select the gear icon next to **Select type**, then select **Web app**.
+6. Set **Execute as** to **Me**. Set **Who has access** to **Anyone**. The renderer sends no Google sign-in, so other values block every record.
+7. Select **Deploy**. Select **Authorize access** and allow the script to edit your spreadsheets. Google shows "Google hasn't verified this app" because you wrote the script: select **Advanced** > **Go to … (unsafe)**.
+8. Copy the **Web app URL**. It ends in `/exec`.
+9. Set the log URL in `config.yml`, then publish the site:
+
+   ```yaml
+   log-url: "https://script.google.com/macros/s/<deployment-id>/exec"
+   ```
+
+   Or run `mdcms config <site-name>` and select **Page-view logging**.
+
+The script creates the tab `pageviews` and its header row with the first record.
+
+### Make sure that it works
+
+1. Open a page of the site. In the developer tools (F12), **Network** tab, find the request to `script.google.com`. A status `302` is correct: Google sends a redirect after the script runs.
+2. Open the spreadsheet. The tab `pageviews` has a new row.
+
+To test without the site, run this on your computer. The reply must be `ok`:
+
+```bash
+curl -sL -H 'Content-Type: text/plain' \
+  -d '{"time":"2026-12-18T00:00:00Z","site":"test","page":"pages/home.md"}' \
+  'https://script.google.com/macros/s/<deployment-id>/exec'
+```
+
+The reply is `too large`, `bad json` or `no page` if the script refused the record. Then delete the test row in the sheet.
+
+### Change the script
+
+If you edit the script, the web app keeps the old code until you deploy a new version. Select **Deploy** > **Manage deployments** > the pencil icon > **Version** > **New version** > **Deploy**. The URL stays the same. **New deployment** makes a new URL, and then you must change `log-url:`.
+
+### Read the data
+
+- Use the sheet directly: **Data** > **Create a filter**, or **Insert** > **Pivot table** with `page` in **Rows** and `page` in **Values** (**COUNTA**).
+- Or download it: **File** > **Download** > **Comma-separated values (.csv)**. The file has the same columns as the CSV of the Python receiver, so section 6 applies.
+
+The script stores every value as plain text, so Sheets never changes a value into a date or a formula. `time` is in UTC (section 6, *Times*).
+
+### Delete old data
+
+Select the old rows, then right-click > **Delete rows**. Or download the sheet as CSV each month, then delete all rows below the header.
+
+### Limits
+
+- **A Google Sheet holds 10 million cells.** One view uses 7 cells, so one sheet holds approximately 1.4 million views. Delete old rows before then.
+- **Slow.** Apps Script needs much more time per record than the other receivers. A free account runs at most 30 copies of the script at the same time, so a burst of more than 30 views at one time can lose records. This is sufficient for a small site.
+- **Google stores the data.** Google does not give the reader's IP address to the script, but Google's servers receive the request. Name Google in your privacy notice.
+- The other limits in section 8 also apply. Anybody who knows the URL can post fake rows.
+
+### Troubleshooting
+
+| Symptom | Cause | Action |
+|---|---|---|
+| Status `401` or `403`, or a Google sign-in page | **Who has access** is not **Anyone** | **Deploy** > **Manage deployments** > pencil > **Who has access** > **Anyone**. |
+| `curl` reply is an HTML page "Script function not found: doPost" | The script was not saved before you deployed | Save, then deploy a new version (*Change the script*). |
+| New code has no effect | The deployment still runs the old version | Deploy a new version (*Change the script*). |
+| Rows stop after you changed the script | You used **New deployment**, and the URL changed | Put the new URL in `log-url:`, or use **Manage deployments** next time. |
