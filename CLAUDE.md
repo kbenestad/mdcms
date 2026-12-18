@@ -261,7 +261,7 @@ The full grammar is `posts-created-<order>[-<modifier>]` — order `chronologica
 
 ## Release workflow
 
-`.github/workflows/release.yml` triggers on version tags (`v*`) and on manual `workflow_dispatch`. A three-runner `build` matrix, then `publish`:
+`.github/workflows/release.yml` triggers on version tags (`v*`) and on manual `workflow_dispatch`. A `test` job (the pytest suite, from `tests.yml`), then a three-runner `build` matrix, then `publish`:
 
 | Workflow | Runner | Arch | Output | Lands in `latest/` |
 |---|---|---|---|---|
@@ -293,7 +293,7 @@ In practice this is automated, not a manual step to remember: on a tag push, the
 
 ## Tests
 
-Run `python3 -m pytest` from the repo root (`pip install -e ".[dev]"` installs pytest). `.github/workflows/tests.yml` runs the same suite on every push to `main`/`development` and on every PR (Ubuntu 22.04 with Python 3.9, Ubuntu latest with 3.13, Windows with 3.12).
+Run `python3 -m pytest` from the repo root (`pip install -e ".[dev]"` installs pytest). `.github/workflows/tests.yml` runs the same suite on every push to `main`/`development` and on every PR (Ubuntu 22.04 with Python 3.9, Ubuntu latest with 3.13, Windows with 3.12). `release.yml` calls it as its first job (`test`, via `workflow_call`) and `build` has `needs: test`, so a failing test stops the release before anything is built, and `macos.yml` (which waits for a successful release run) does not start either.
 
 - The suite is offline: `tests/conftest.py` replaces `urllib.request.urlopen` with a function that raises, points `HOME` at a temp folder, and redirects `mdcms.REGISTRY_FILE`. A test that needs the network is a test that is wrong.
 - `test_build.py` builds a temp copy of `app/` and of every `sample-sites/*` site through `CliRunner`.

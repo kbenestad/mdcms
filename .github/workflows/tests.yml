@@ -1,7 +1,8 @@
 name: Tests
 
 # Runs the pytest suite in tests/ on every push to main or development and on
-# every pull request. The suite is offline: it never touches the network or
+# every pull request. release.yml also calls it (workflow_call) and builds
+# nothing unless it passes. The suite is offline: it never touches the network or
 # the real ~/.config/mdcms registry.
 
 on:
@@ -9,6 +10,7 @@ on:
     branches: [main, development]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

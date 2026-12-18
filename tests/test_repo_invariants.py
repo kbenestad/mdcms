@@ -67,6 +67,12 @@ def test_release_workflow_has_no_macos_job():
     assert not [r for r in runners if "macos" in r.lower()]
 
 
+def test_release_builds_wait_for_the_tests():
+    wf = yaml.safe_load((REPO / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+    assert wf["jobs"]["test"]["uses"] == "./.github/workflows/tests.yml"
+    assert wf["jobs"]["build"]["needs"] == "test"
+
+
 def test_bump_version_script_updates_every_carrier(tmp_path):
     for rel in ("scripts/bump_version.py", "mdcms.py", "pyproject.toml", "app/config.yml", "app/index.html"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
