@@ -67,6 +67,8 @@ The `app/` folder is the deployable artifact and the starter template downloaded
 ```
 mdcms.py                        ← CLI tool
 pyproject.toml                  ← packaging (entry point, dependencies)
+pytest.ini                      ← test config (testpaths = tests)
+tests/                          ← pytest suite (CLI only, offline)
 app/
   index.html                    ← renderer + v0.4 version marker
   config.yml                    ← starter config + v0.4 version marker
@@ -83,6 +85,7 @@ docs/
   install.md
   release.md
 .github/workflows/release.yml   ← Linux + Windows release builds
+.github/workflows/tests.yml     ← runs tests/ on push to main/development and on PRs
 .github/workflows/macos.yml     ← macOS release builds (separate; retries every 6 h)
 sample-sites/                   ← reference sites + theme-picker index (deployed to Pages)
 themes/                         ← theme library (grouped by family)
@@ -287,6 +290,16 @@ Because `publish` (and `macos.yml`'s `publish`) push to `main`, the repo's **Act
 **Version status banner (`mdcms --version` / bare-command banner).** Every new version needs its own `docs/banner/v{X.Y.Z}.txt` — a one-line "this is the latest version" status message — and the *previous* version's banner file must be amended at the same time to tell users to update. `docs/banner/v{CLI_VERSION}.txt` is what the running CLI fetches at runtime from `raw.githubusercontent.com/.../main/docs/banner/v{CLI_VERSION}.txt`; it's keyed off the *local* binary's own version, not a live comparison against the latest release, so the message is only correct if that file's content is kept in sync as newer versions ship — a banner nobody amends just keeps telling people they're up to date forever.
 
 In practice this is automated, not a manual step to remember: on a tag push, the `publish` job's "Update version banners" step scans every `docs/banner/v*.txt` and rewrites any file (other than the one for the version just released) that still claims to be "the latest version" to the outdated/`mdcms upgrade` message, then writes a fresh "latest version" file for the new release. Because it re-scans all files each time rather than diffing a single before/after version, it's self-healing — it also repairs any banner a past release failed to flip. (This replaced an earlier before/after-diff approach that could silently skip the flip when `mdcms.py`'s `CLI_VERSION` was already bumped on `main` before the tag workflow ran, which is the normal case per the versioning rule above since that bump happens in the commit that merges to `main` — this caused `docs/banner/v0.6.12.txt` to wrongly claim "latest version" after v0.6.13 shipped, until caught and fixed.)
+
+## Tests
+
+Run `python3 -m pytest` from the repo root (`pip install -e ".[dev]"` installs pytest). `.github/workflows/tests.yml` runs the same suite on every push to `main`/`development` and on every PR (Ubuntu with Python 3.9 and 3.13, Windows with 3.12).
+
+- The suite is offline: `tests/conftest.py` replaces `urllib.request.urlopen` with a function that raises, points `HOME` at a temp folder, and redirects `mdcms.REGISTRY_FILE`. A test that needs the network is a test that is wrong.
+- `test_build.py` builds a temp copy of `app/` and of every `sample-sites/*` site through `CliRunner`.
+- `test_repo_invariants.py` enforces rules from this file that have broken releases: `app/mdcms.json` matches `app/`, the eight sample-site `index.html` copies match `app/index.html` (title excepted), `CORE_ICONS` match between `mdcms.py` and `index.html`, `release.yml` has no macOS job, and `scripts/bump_version.py` updates every carrier. If one of these fails, fix the repo, not the test.
+- The renderer (`app/index.html`) has no automated tests yet. Verify it by hand with Playwright.
+- A bug fix gets a regression test in the same commit, where the bug can be reached from Python.
 
 ## Known limitations
 

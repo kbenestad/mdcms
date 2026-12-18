@@ -16,6 +16,9 @@ dependencies = [
     "certifi>=2024.0",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
 [project.scripts]
 mdcms = "mdcms:main"
 

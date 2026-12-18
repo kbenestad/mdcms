@@ -4,4 +4,4 @@ Changes merged into `development` that have not yet been released to `main`.
 
 ---
 
-_Nothing unreleased — everything on `development` has shipped in v0.14.1._
+- **Automated tests.** A pytest suite in `tests/` (70 tests, offline) covers version parsing, categories, `mdcms build` on the starter template and every sample site, the `mdcms upgrade` version check, and repository rules that broke past releases. `.github/workflows/tests.yml` runs it on every push and pull request. Run it locally with `python3 -m pytest`.

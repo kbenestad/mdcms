@@ -1,0 +1,44 @@
+name: Tests
+
+# Runs the pytest suite in tests/ on every push to main or development and on
+# every pull request. The suite is offline: it never touches the network or
+# the real ~/.config/mdcms registry.
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: "3.9"    # oldest version pyproject.toml supports
+          - os: ubuntu-latest
+            python: "3.13"
+          - os: windows-latest
+            python: "3.12"   # same as the Windows release build
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install dependencies
+        run: python -m pip install click PyYAML certifi pytest
+
+      - name: Run tests
+        run: python -m pytest -q
