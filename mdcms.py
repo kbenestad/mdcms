@@ -3261,13 +3261,31 @@ def _binary_release_asset() -> str:
     raise click.ClickException(f"No standalone binary is published for this platform: {system}")
 
 
+def _system_env() -> dict:
+    """Environment for running system tools (dpkg, dpkg-deb, a new binary).
+
+    A PyInstaller binary points LD_LIBRARY_PATH at its own bundled libraries.
+    System tools then load those instead of the system ones and can fail, e.g.
+    dpkg-deb: "liblzma.so.5: version `XZ_5.4' not found". PyInstaller keeps the
+    original value in LD_LIBRARY_PATH_ORIG; restore it."""
+    env = dict(os.environ)
+    if getattr(sys, "frozen", False):
+        orig = env.pop("LD_LIBRARY_PATH_ORIG", None)
+        if orig is None:
+            env.pop("LD_LIBRARY_PATH", None)
+        else:
+            env["LD_LIBRARY_PATH"] = orig
+    return env
+
+
 def _dpkg_owner_of(path: Path) -> "str | None":
     """Return the dpkg package name owning `path`, or None (not Linux / not dpkg-managed)."""
     if platform.system() != "Linux" or not shutil.which("dpkg"):
         return None
     try:
         result = subprocess.run(
-            ["dpkg", "-S", str(path)], capture_output=True, timeout=5, text=True
+            ["dpkg", "-S", str(path)], capture_output=True, timeout=5, text=True,
+            env=_system_env(),
         )
     except OSError:
         return None
@@ -3313,7 +3331,8 @@ def _check_download_version(cmd: list, latest: str, cleanup: Path) -> None:
     when the tag's release workflow has finished, so it can still hold an
     older build than the version mdcms.py on main announces."""
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=30,
+                             env=_system_env()).stdout
     except (OSError, subprocess.SubprocessError):
         out = ""
     m = re.search(r"\d+\.\d+\.\d+", out or "")
@@ -3358,7 +3377,7 @@ def _upgrade_dpkg(latest: str, pkg: str) -> None:
     click.echo(f"Running: {' '.join(cmd)}")
     try:
         try:
-            result = subprocess.run(cmd)
+            result = subprocess.run(cmd, env=_system_env())
         except OSError as e:
             raise click.ClickException(f"Could not run dpkg: {e}")
         if result.returncode != 0:
