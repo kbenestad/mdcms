@@ -216,6 +216,8 @@ The response must be `204`. Then delete the test row again (section 3, step 10).
    log-url: "https://log.example.org/mdcms-log"
    ```
 
+   Or use the CLI. Run `mdcms config <site-name>`, select **Page-view logging**, answer `y`, and type the URL.
+
 3. Publish `config.yml` the same way that you publish the site (for example `git push`). You do not need to run `mdcms build`: the renderer reads `config.yml` when the page loads.
 
 ### Make sure that it works
@@ -233,6 +235,8 @@ The response must be `204`. Then delete the test row again (section 3, step 10).
 ### Turn off logging
 
 Remove the `log-url:` line from `config.yml` and publish it. The renderer then sends nothing.
+
+Or run `mdcms config <site-name>`, select **Page-view logging**, and answer `n`. This sets `log-url: ""`, which also turns logging off.
 
 ---
 
