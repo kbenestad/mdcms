@@ -24,8 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            python: "3.9"    # oldest version pyproject.toml supports
+          - os: ubuntu-22.04   # newer images no longer ship 3.9
+            python: "3.9"      # oldest version pyproject.toml supports
           - os: ubuntu-latest
             python: "3.13"
           - os: windows-latest

@@ -293,7 +293,7 @@ In practice this is automated, not a manual step to remember: on a tag push, the
 
 ## Tests
 
-Run `python3 -m pytest` from the repo root (`pip install -e ".[dev]"` installs pytest). `.github/workflows/tests.yml` runs the same suite on every push to `main`/`development` and on every PR (Ubuntu with Python 3.9 and 3.13, Windows with 3.12).
+Run `python3 -m pytest` from the repo root (`pip install -e ".[dev]"` installs pytest). `.github/workflows/tests.yml` runs the same suite on every push to `main`/`development` and on every PR (Ubuntu 22.04 with Python 3.9, Ubuntu latest with 3.13, Windows with 3.12).
 
 - The suite is offline: `tests/conftest.py` replaces `urllib.request.urlopen` with a function that raises, points `HOME` at a temp folder, and redirects `mdcms.REGISTRY_FILE`. A test that needs the network is a test that is wrong.
 - `test_build.py` builds a temp copy of `app/` and of every `sample-sites/*` site through `CliRunner`.
