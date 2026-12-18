@@ -84,7 +84,7 @@ A `publish` job applies the same version bump to `main`, collects the three fast
 
 - automatically when a `Release binaries` run succeeds on a `v*` tag;
 - every 6 hours, to retry a macOS binary that is still missing from the release of the version on `main` (it does nothing when both are there);
-- by hand: **Actions → Release macOS binaries → Run workflow**. Leave **tag** empty for the version on `main`, or type a tag such as `v0.13.3`. Tick **force** to rebuild binaries that already exist.
+- by hand: **Actions → Release macOS binaries → Run workflow**. Leave **tag** empty for the version on `main`, or type a tag such as `v0.14.0`. Tick **force** to rebuild binaries that already exist.
 
 Intel and Apple Silicon are separate jobs, so one missing runner does not stop the other. Each binary is uploaded to the GitHub release (`mdcms-macos-intel`, `mdcms-macos-silicon`) and, when the tag is the version on `main`, copied into `latest/macos/`. While there is no native Apple Silicon binary for the version, the Intel binary is also copied to `latest/macos/silicon/`, so Apple Silicon Macs get the new version through Rosetta 2. The 6-hourly run replaces it with the native binary when an arm64 runner is available.
 
