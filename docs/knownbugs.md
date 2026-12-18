@@ -74,7 +74,13 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
-_Nothing awaiting release._
+### Last sidebar nav item hidden on mobile
+
+**Symptom:** On a phone (reported on Android, Nokia X30, Titanium Browser), the last item in the sidebar nav could not be seen: scrolling the nav to the bottom left it under the browser's toolbar.
+
+**Root cause:** `.layout-sidebar .sidebar` in `app/index.html` is `position: fixed` with `height: 100vh`. Mobile browsers define `100vh` as the viewport height with the toolbar hidden, so while the toolbar shows the sidebar is taller than the visible area and its bottom (the last nav item) sits off-screen, where no amount of scrolling inside the sidebar reaches it. The topbar layout's mobile nav panel was not affected: it already used `top`/`bottom` offsets.
+
+**Fix:** `.layout-sidebar .sidebar` now uses `bottom: 0` instead of `height: 100vh`, so its height follows the visible viewport in every browser (no reliance on `dvh` support). Re-synced into all eight sample sites.
 
 ---
 

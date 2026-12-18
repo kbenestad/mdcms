@@ -178,8 +178,9 @@ body {
 .layout-sidebar .sidebar {
   position: fixed;
   top: 0;
+  bottom: 0; /* not height: 100vh, which on mobile is taller than the visible
+                area when the browser toolbar shows, hiding the last nav item */
   width: var(--nav-width);
-  height: 100vh;
   background: var(--bg-nav);
   border-right: 1px solid var(--divider);
   display: flex;
