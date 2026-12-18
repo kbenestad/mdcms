@@ -64,6 +64,12 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
+_Nothing awaiting release._
+
+---
+
+## Fixed in v0.14.1
+
 ### `mdcms upgrade` cannot read the version of a downloaded `.deb`
 
 **Symptom:** On a `.deb` install (standalone Linux binary), `mdcms upgrade` prints `Warning: could not read the version of the downloaded file — installing it anyway.` and installs without the check. Seen 17 December 2026 upgrading v0.13.2 → v0.14.0. The install itself worked, but a stale `.deb` would also have been installed, so the v0.13.2 version check did not protect `.deb` installs.
