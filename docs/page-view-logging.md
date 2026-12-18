@@ -440,7 +440,7 @@ flowchart LR
 9. Select the gear icon next to **Select type**.
 10. Select **Web app**.
 11. Set **Execute as** to **Me**.
-12. Set **Who has access** to **Anyone**. The renderer does not log in to Google. With other values, Google blocks all records.
+12. Set **Who has access** to **Anyone**. The renderer does not log in to Google. With other values, Google blocks all records. If **Anyone** is not in the list, read section 5.4.
 13. Select **Deploy**.
 14. Select **Authorize access**. Select your Google account.
 15. Google shows "Google hasn't verified this app". This is because you wrote the script. Select **Advanced** > **Go to … (unsafe)**.
@@ -485,6 +485,38 @@ After you change the script, the Web app URL runs the old script. Do these steps
 4. Select **Deploy**.
 
 Do not use **New deployment** for a change. **New deployment** makes a new URL. Then you must change the log URL in `config.yml`.
+
+### 5.4 Google Workspace accounts
+
+A Google Workspace account (business, education or nonprofit) has an administrator. The administrator can block receiver C. A personal Google account (`@gmail.com`) has no administrator, so these problems do not occur.
+
+| Problem | Cause |
+|---|---|
+| **Extensions** has no **Apps Script** | Apps Script is off for your account. |
+| **Who has access** has no **Anyone**. It shows only **Only myself** and **Anyone within <your organization>**, or also **Anyone with Google account**. | Sharing outside your organization is off. |
+| The Web app URL shows "Sorry, unable to open the file at this time" in a private browser window | One of the two causes above, or the deployment is not set to **Anyone**. |
+
+An administrator of your organization must change these settings. Send the administrator this procedure.
+
+To turn on Apps Script:
+
+1. Open [admin.google.com](https://admin.google.com).
+2. Select **Menu** > **Apps** > **Google Workspace** > **Drive and Docs**.
+3. Select **Google Apps Script**.
+4. Select **On for everyone**. Or select only your organizational unit at the left, then set **Service status** to **On**.
+5. Select **Save**.
+
+To allow **Anyone** for web apps:
+
+1. Select **Menu** > **Apps** > **Google Workspace** > **Drive and Docs**.
+2. Select **Sharing settings** > **Sharing options**.
+3. Set **Sharing outside of <your organization>** to **ON**.
+4. Select the option that lets users make files and published web content visible to anyone with the link.
+5. Select **Save**.
+
+A change can take up to 24 hours. After the change, do section 5.1 again from step 8.
+
+Step 3 of the second procedure lets all users share Drive files outside the organization. Some organizations do not allow this. In that case, use receiver C with a personal Google account, or use receiver A or B.
 
 ---
 
@@ -810,6 +842,7 @@ npx wrangler d1 execute mdcms-log --remote --command "DELETE FROM pageviews WHER
 
 | Problem | Cause | Action |
 |---|---|---|
+| **Anyone** is not in **Who has access**, or **Extensions** has no **Apps Script** | Your Google Workspace administrator blocks it | Read section 5.4. |
 | Status `401` or `403`, or a Google login page | **Who has access** is not **Anyone** | Select **Deploy** > **Manage deployments** > pencil icon. Set **Who has access** to **Anyone**. |
 | The `curl` response is an HTML page with "Script function not found: doPost" | You did not save the script before you deployed it | Save the script. Then do section 5.3. |
 | A change to the script has no effect | The Web app URL runs the old version | Do section 5.3. |
