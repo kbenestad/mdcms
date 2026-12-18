@@ -68,6 +68,18 @@ _Nothing awaiting release._
 
 ---
 
+## Fixed in v0.14.1
+
+### `mdcms upgrade` cannot read the version of a downloaded `.deb`
+
+**Symptom:** On a `.deb` install (standalone Linux binary), `mdcms upgrade` prints `Warning: could not read the version of the downloaded file — installing it anyway.` and installs without the check. Seen 17 December 2026 upgrading v0.13.2 → v0.14.0. The install itself worked, but a stale `.deb` would also have been installed, so the v0.13.2 version check did not protect `.deb` installs.
+
+**Root cause:** A PyInstaller binary sets `LD_LIBRARY_PATH` to its own extraction folder (`/tmp/_MEI…`), which holds an older bundled `liblzma.so.5`. `_check_download_version()` ran `dpkg-deb` with that environment, so `dpkg-deb` loaded the bundled library and exited with `version 'XZ_5.4' not found`. Its empty output looked like "version unknown". `dpkg -i` (when run as root without `sudo`) and `dpkg -S` inherited the same environment.
+
+**Fix:** New `_system_env()` returns a copy of the environment with `LD_LIBRARY_PATH` restored from PyInstaller's `LD_LIBRARY_PATH_ORIG` (or removed) when frozen. `_check_download_version()`, the `dpkg -i` call in `_upgrade_dpkg()`, and `dpkg -S` in `_dpkg_owner_of()` pass `env=_system_env()`. Binaries already in the field keep the warning; only versions that include the fix benefit.
+
+---
+
 ## Fixed in v0.13.2
 
 ### v0.12.0 and v0.13.0 binaries were never published; `mdcms upgrade` reinstalled 0.11.0
