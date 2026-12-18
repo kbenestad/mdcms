@@ -5,7 +5,7 @@
 #
 # Licensed under Apache 2.0 licence.
 #
-# CURRENT VERSION: 0.13.2 - 17 December 2026
+# CURRENT VERSION: 0.14.0 - 18 December 2026
 #
 # Copyright 2026 Kristian Benestad
 #
@@ -47,8 +47,8 @@ import click
 from click.shell_completion import get_completion_class
 import yaml
 
-CLI_VERSION = "0.13.2"
-CLI_RELEASE_DATE = "17 December 2026"
+CLI_VERSION = "0.14.0"
+CLI_RELEASE_DATE = "18 December 2026"
 MIN_SUPPORTED_VERSION = "0.3"
 
 # Minimum theme-file format the renderer/build supports. Theme files carry their
@@ -2538,6 +2538,31 @@ def _edit_pwa(site_path: Path, cfg: dict):
         ))
 
 
+def _edit_logging(site_path: Path, cfg: dict):
+    current = str(cfg.get("log-url") or "")
+    if not click.confirm("Log page views (POST one record per view to a URL)?", default=bool(current)):
+        if current:
+            set_config_keys(site_path, {"log-url": ""})
+            click.echo(click.style("  Page-view logging turned off.", fg="green"))
+        else:
+            click.echo("  (unchanged)")
+        return
+    while True:
+        url = click.prompt("Log URL", default=current or None).strip()
+        if re.match(r"^https?://\S+$", url):
+            break
+        click.echo(click.style("  Enter a full URL that starts with https:// or http://", fg="red"))
+    set_config_keys(site_path, {"log-url": url})
+    click.echo(click.style(f"  log-url = {url}", fg="green"))
+    if url.startswith("http://"):
+        click.echo(click.style(
+            "  Note: browsers block http:// beacons from an https:// site. Use https://.",
+            fg="yellow",
+        ))
+    click.echo("  Each record holds time, site, page, folder, section, category and a session id.")
+    click.echo("  Tell readers about it in a privacy notice.")
+
+
 def _prompt_category_fields(existing: dict) -> dict:
     """Prompt for the common category fields, merged onto `existing` so any
     hand-set fields this prompt doesn't cover (font, line-height, ...) survive."""
@@ -3142,6 +3167,7 @@ def _interactive_config(site_path: Path):
             ("Navigation position (left/right)",
              lambda c: _prompt_scalar(site_path, c, "nav-position", "Nav position", choices=_NAV_POS_CHOICES)),
             ("PWA and update settings", lambda c: _edit_pwa(site_path, c)),
+            ("Page-view logging", lambda c: _edit_logging(site_path, c)),
             ("Manage pages", lambda c: _manage_pages(site_path)),
             ("Manage sections", lambda c: _manage_sections(site_path)),
             ("Manage categories", lambda c: _manage_categories(site_path)),
