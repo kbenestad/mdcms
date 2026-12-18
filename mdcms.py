@@ -5,7 +5,7 @@
 #
 # Licensed under Apache 2.0 licence.
 #
-# CURRENT VERSION: 0.13.3 - 17 December 2026
+# CURRENT VERSION: 0.13.2 - 17 December 2026
 #
 # Copyright 2026 Kristian Benestad
 #
@@ -47,7 +47,7 @@ import click
 from click.shell_completion import get_completion_class
 import yaml
 
-CLI_VERSION = "0.13.3"
+CLI_VERSION = "0.13.2"
 CLI_RELEASE_DATE = "17 December 2026"
 MIN_SUPPORTED_VERSION = "0.3"
 
