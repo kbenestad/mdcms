@@ -22,6 +22,16 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ---
 
+### `mdcms view` misaligns the PATH column
+
+**Symptom:** In the `mdcms view` site list, PATH is separated from STATUS by one space instead of starting at a fixed column, so paths do not line up (`v0.14.1      current /home/...`). Reported in issue #28.
+
+**Root cause:** `view()` in `mdcms.py` pads `status_label` with `{status_label:<12}` after `click.style()` has wrapped it in ANSI colour codes. The codes count toward the 12-character width, so every label already exceeds it and gets no padding. The codes are invisible on a terminal and stripped when stdout is not a TTY, which leaves one space.
+
+**Fix (not yet done):** Pad the plain status text first, then style it, e.g. `click.style(f"{'current':<12}", fg="green")`.
+
+---
+
 ### `mdcms fetch-deps` crashes immediately (`NameError`)
 
 **Symptom:** Running `mdcms fetch-deps [name]` or `mdcms fetch-deps --path <path>` aborts with `NameError: name 'CDN_DEPS' is not defined`. The offline-bundling command is completely non-functional.
