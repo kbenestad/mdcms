@@ -12,6 +12,16 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Open bugs
 
+### Post-list "Go to page" box: number not centred
+
+**Symptom:** In a post list with `paginate: yes`, the number in the page-jump box sits on the left instead of in the centre.
+
+**Root cause:** The `.page-jump` rule in `app/index.html` says `text-align: centre;` (British spelling). CSS only knows `center`, so the browser drops the declaration.
+
+**Fix (not yet done):** Change it to `text-align: center;`.
+
+---
+
 ### A category switch forced by navigation leaves a stale `?cat=` in the URL
 
 **Symptom:** When the renderer switches back to `default-category` by itself — because the active category has no variant for the page being opened, or because a scoped category's sections were left — the selector and the content update correctly, but the address bar keeps the old `?cat=<code>`. The page then shows English while the URL claims `?cat=beta`. Only visible when the navigation came from a hash change or the Back/Forward buttons; clicking a nav link rewrites the URL correctly. Copying such a URL hands someone a link whose `?cat=` does not match what they will see (they still get the right page — the same revert runs again on load — so this is a cosmetic and link-sharing defect, not a wrong-content one).
@@ -22,13 +32,23 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ---
 
+### `mdcms view` misaligns the PATH column
+
+**Symptom:** In the `mdcms view` site list, PATH is separated from STATUS by one space instead of starting at a fixed column, so paths do not line up (`v0.14.1      current /home/...`). Reported in issue #28.
+
+**Root cause:** `view()` in `mdcms.py` pads `status_label` with `{status_label:<12}` after `click.style()` has wrapped it in ANSI colour codes. The codes count toward the 12-character width, so every label already exceeds it and gets no padding. The codes are invisible on a terminal and stripped when stdout is not a TTY, which leaves one space.
+
+**Fix (not yet done):** Pad the plain status text first, then style it, e.g. `click.style(f"{'current':<12}", fg="green")`.
+
+---
+
 ### `mdcms fetch-deps` crashes immediately (`NameError`)
 
 **Symptom:** Running `mdcms fetch-deps [name]` or `mdcms fetch-deps --path <path>` aborts with `NameError: name 'CDN_DEPS' is not defined`. The offline-bundling command is completely non-functional.
 
 **Root cause:** `fetch_deps()` in `mdcms.py` references three names — `CDN_DEPS`, `_fetch_bunny_fonts()`, and `_patch_index_html()` — that are used but never defined anywhere in the module. They appear to have been dropped (or never landed) when the command was added.
 
-**Fix (not yet done):** Reintroduce a `CDN_DEPS` list mapping each CDN URL in `app/index.html` (js-yaml, marked, fuse.js, highlight.js + its two stylesheets) to a local `assets/required/vendors/` path, plus `_fetch_bunny_fonts()` (download Bunny Font CSS + font files referenced by `theme.yml`) and `_patch_index_html()` (rewrite the CDN `<script>`/`<link>` URLs and injected Bunny `@font-face` URLs to the local copies). Until then, offline bundling must be done by hand.
+**Fix (not yet done):** Reintroduce a `CDN_DEPS` list mapping each CDN URL in `app/index.html` (js-yaml, marked, highlight.js's two stylesheets, plus the on-demand libraries in the renderer's `LAZY_LIBS` table: highlight.js, fuse.js, papaparse) to a local `assets/required/vendors/` path, plus `_fetch_bunny_fonts()` (download Bunny Font CSS + font files referenced by `theme.yml`) and `_patch_index_html()` (rewrite the CDN `<script>`/`<link>` URLs and injected Bunny `@font-face` URLs to the local copies). Until then, offline bundling must be done by hand.
 
 ---
 
@@ -64,7 +84,29 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
-_Nothing awaiting release._
+_Nothing yet._
+
+---
+
+## Fixed in v0.15.0
+
+### Callout icons were requested twice on every page load
+
+**Symptom:** On a site whose theme sets a callout `icon:` to a stock name (e.g. `info`), the browser fetched `assets/icons/info.svg`, `warning.svg`, `success.svg` and `error.svg` twice on each first load.
+
+**Root cause:** `boot()` in `app/index.html` builds its icon preload list from `CORE_ICONS` plus the theme's callout `icon:` overrides, so a name can appear twice. `loadIcon()` cached the finished SVG text, not the request, so two calls made before the first answer arrived each started a fetch.
+
+**Fix:** `loadIcon()` now keeps the request promise per file name in `iconRequests`, so concurrent callers share one fetch.
+
+---
+
+### Last sidebar nav item hidden on mobile
+
+**Symptom:** On a phone (reported on Android, Nokia X30, Titanium Browser), the last item in the sidebar nav could not be seen: scrolling the nav to the bottom left it under the browser's toolbar.
+
+**Root cause:** `.layout-sidebar .sidebar` in `app/index.html` is `position: fixed` with `height: 100vh`. Mobile browsers define `100vh` as the viewport height with the toolbar hidden, so while the toolbar shows the sidebar is taller than the visible area and its bottom (the last nav item) sits off-screen, where no amount of scrolling inside the sidebar reaches it. The topbar layout's mobile nav panel was not affected: it already used `top`/`bottom` offsets.
+
+**Fix:** `.layout-sidebar .sidebar` now uses `bottom: 0` instead of `height: 100vh`, so its height follows the visible viewport in every browser (no reliance on `dvh` support). Re-synced into all eight sample sites.
 
 ---
 

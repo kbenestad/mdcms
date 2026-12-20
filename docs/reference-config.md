@@ -120,6 +120,48 @@ monthnamesabbreviated: Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, De
 pagenotfoundmessage: "Page not found."   # Message shown when a page cannot be loaded.
 ```
 
+### Control labels (`ui-labels`)
+
+Text on reader-facing controls: the search box, the table block, post-list pagination and section pagination. Each key takes a string or a per-category map (the same shape as `offline-message`). A key you leave out keeps its English default. `{name}` placeholders are filled in by the renderer.
+
+```yaml
+ui-labels:
+  previous: "Previous"
+  next: "Next"
+  first: "First"                       # table only
+  last: "Last"                         # table only
+  page-of: "Page {page} of {pages}"
+  goto: "Go to page"
+  load-more: "Load more"               # post lists with paginate: no
+  filter-placeholder: "Filter…"
+  filter-column: "Filter by {column}"  # filter: column <name>
+  filter-all-columns: "All columns"
+  row-total: "{total} rows"
+  row-count: "{shown} of {total} rows" # while a filter is active
+  no-results: "No matching rows"
+  enlarge: "Enlarge"
+  shrink: "Shrink"
+  maximise: "Maximise"
+  close: "Close"
+  download: "Download CSV"
+  search: "Search..."                  # search box and category search
+  search-no-results: "No results found"
+```
+
+Per category:
+
+```yaml
+ui-labels:
+  next:
+    en: "Next"
+    nb: "Neste"
+  page-of:
+    en: "Page {page} of {pages}"
+    nb: "Side {page} av {pages}"
+```
+
+The renderer picks the active category's value, then `default-category`'s, then `en`, then the first value.
+
 ---
 
 ## PWA (Progressive Web App)

@@ -33,10 +33,10 @@ For local site preview, run `python3 -m http.server 8800` inside a site director
 
 1. Fork the repo and create a branch from `main`.
 2. Make your changes.
-3. Test manually against a real site directory.
+3. Run the tests: `python3 -m pytest`. Add a test for the bug or feature you changed.
 4. Open a PR with a clear description of what changed and why.
 
-There are no automated tests yet, so describe what you tested in the PR description.
+The tests in `tests/` cover the CLI only. They do not test the renderer (`app/index.html`), so describe any browser testing in the PR description.
 
 ## Reporting bugs
 

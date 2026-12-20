@@ -35,8 +35,15 @@ permissions:
   contents: write
 
 jobs:
+  # The test suite (tests.yml) must pass before any binary is built. A failure
+  # here stops the whole release, and macos.yml (which waits for this run to
+  # succeed) does not start either.
+  test:
+    uses: ./.github/workflows/tests.yml
+
   build:
     name: Build ${{ matrix.target }}
+    needs: test
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false

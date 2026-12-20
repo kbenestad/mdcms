@@ -67,6 +67,8 @@ The `app/` folder is the deployable artifact and the starter template downloaded
 ```
 mdcms.py                        ← CLI tool
 pyproject.toml                  ← packaging (entry point, dependencies)
+pytest.ini                      ← test config (testpaths = tests)
+tests/                          ← pytest suite (CLI only, offline)
 app/
   index.html                    ← renderer + v0.4 version marker
   config.yml                    ← starter config + v0.4 version marker
@@ -83,6 +85,7 @@ docs/
   install.md
   release.md
 .github/workflows/release.yml   ← Linux + Windows release builds
+.github/workflows/tests.yml     ← runs tests/ on push to main/development and on PRs
 .github/workflows/macos.yml     ← macOS release builds (separate; retries every 6 h)
 sample-sites/                   ← reference sites + theme-picker index (deployed to Pages)
 themes/                         ← theme library (grouped by family)
@@ -258,7 +261,7 @@ The full grammar is `posts-created-<order>[-<modifier>]` — order `chronologica
 
 ## Release workflow
 
-`.github/workflows/release.yml` triggers on version tags (`v*`) and on manual `workflow_dispatch`. A three-runner `build` matrix, then `publish`:
+`.github/workflows/release.yml` triggers on version tags (`v*`) and on manual `workflow_dispatch`. A `test` job (the pytest suite, from `tests.yml`), then a three-runner `build` matrix, then `publish`:
 
 | Workflow | Runner | Arch | Output | Lands in `latest/` |
 |---|---|---|---|---|
@@ -288,6 +291,16 @@ Because `publish` (and `macos.yml`'s `publish`) push to `main`, the repo's **Act
 
 In practice this is automated, not a manual step to remember: on a tag push, the `publish` job's "Update version banners" step scans every `docs/banner/v*.txt` and rewrites any file (other than the one for the version just released) that still claims to be "the latest version" to the outdated/`mdcms upgrade` message, then writes a fresh "latest version" file for the new release. Because it re-scans all files each time rather than diffing a single before/after version, it's self-healing — it also repairs any banner a past release failed to flip. (This replaced an earlier before/after-diff approach that could silently skip the flip when `mdcms.py`'s `CLI_VERSION` was already bumped on `main` before the tag workflow ran, which is the normal case per the versioning rule above since that bump happens in the commit that merges to `main` — this caused `docs/banner/v0.6.12.txt` to wrongly claim "latest version" after v0.6.13 shipped, until caught and fixed.)
 
+## Tests
+
+Run `python3 -m pytest` from the repo root (`pip install -e ".[dev]"` installs pytest). `.github/workflows/tests.yml` runs the same suite on every push to `main`/`development` and on every PR (Ubuntu 22.04 with Python 3.9, Ubuntu latest with 3.13, Windows with 3.12). `release.yml` calls it as its first job (`test`, via `workflow_call`) and `build` has `needs: test`, so a failing test stops the release before anything is built, and `macos.yml` (which waits for a successful release run) does not start either.
+
+- The suite is offline: `tests/conftest.py` replaces `urllib.request.urlopen` with a function that raises, points `HOME` at a temp folder, and redirects `mdcms.REGISTRY_FILE`. A test that needs the network is a test that is wrong.
+- `test_build.py` builds a temp copy of `app/` and of every `sample-sites/*` site through `CliRunner`.
+- `test_repo_invariants.py` enforces rules from this file that have broken releases: `app/mdcms.json` matches `app/`, the eight sample-site `index.html` copies match `app/index.html` (title excepted), `CORE_ICONS` match between `mdcms.py` and `index.html`, `release.yml` has no macOS job, and `scripts/bump_version.py` updates every carrier. If one of these fails, fix the repo, not the test.
+- The renderer (`app/index.html`) has no automated tests yet. Verify it by hand with Playwright.
+- A bug fix gets a regression test in the same commit, where the bug can be reached from Python.
+
 ## Known limitations
 
 - Section headings in the nav are non-clickable (sections-sitemap is not yet implemented).
@@ -304,6 +317,16 @@ Fenced `mdcms` blocks with `callout-info`, `callout-warning`, `callout-success`,
 
 ### Table of contents tag
 Fenced `mdcms` block with `toc`. Renders a section-grouped list of all visible, non-draft pages in the active category, excluding the TOC page itself. Groups by nav section.
+
+### Table tag
+Fenced `mdcms` block with `table`. Renders CSV (`source:` path, or the block body) with filter, sort, pages, Enlarge (full-width) and Maximise (overlay), and a tap-a-row detail overlay on phones (≤ 600 px). Parsed with PapaParse, loaded on demand (see *On-demand libraries* below). `renderTableTag()` / `buildTable()` in `index.html`. Keys are documented in `docs/reference-pages.md`.
+
+All reader-facing control text (search box, table, post-list and section pagination) goes through `uiLabel(key, vars)`, which reads `ui-labels:` from `config.yml` (string or per-category map) and falls back to `DEFAULT_UI_LABELS`. Add new control text there, never as a hard-coded English string.
+
+### On-demand libraries and boot order
+Only js-yaml and marked are `<script>` tags in `<head>`. highlight.js, fuse.js and PapaParse load on first need through `loadLib(name)` and the `LAZY_LIBS` table (key = the global the library defines; an existing global means no request). `mdcms bundle --offline` finds `LAZY_LIBS` with `_LAZY_LIBS_RE` and inlines each URL after the `<!-- Libraries (CDN) -->` marker (`_bundle_inline_vendor_deps()`). A new on-demand library goes into `LAZY_LIBS` only — the bundle picks it up.
+
+`boot()` requests `config.yml`, `nav.yml` and the `CORE_ICONS` at once, then the theme, then the page. `search.json` is not on that path: `loadSearchIndex()` starts it after first paint, and the first search (`ensureFuse()`), a post-list tag and `rewarmHttpCache()` wait for it. Do not put a fetch back on the first-paint path without measuring it on a throttled connection (slow 4G: each sequential round trip cost ~160 ms; the old chain made first paint 2.7 s instead of 1.4 s on velox-docs).
 
 ### Theme system (`theme.yml`)
 Presentational config separate from `config.yml`. Controls the colour palette, fonts, and layout. `index.html` loads it at runtime.

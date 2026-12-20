@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mdcms"
-version = "0.14.1"
+version = "0.15.0"
 description = "MD-CMS — Markdown-based CMS companion CLI"
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -15,6 +15,9 @@ dependencies = [
     "PyYAML>=6.0",
     "certifi>=2024.0",
 ]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
 
 [project.scripts]
 mdcms = "mdcms:main"

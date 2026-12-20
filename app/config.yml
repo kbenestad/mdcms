@@ -3,7 +3,7 @@
 #
 # Licensed under Apache 2.0 licence.
 #
-# CURRENT VERSION: 0.14.1 - 18 December 2026
+# CURRENT VERSION: 0.15.0 - 20 December 2026
 #
 # Site configuration.
 #
@@ -65,6 +65,16 @@ offline-message: "This page is not available offline. Connect to the internet an
 # last-updated-label: "Last updated"   # or a per-category map, like offline-message:
 #   en: "Last updated"
 #   nb: "Sist oppdatert"
+
+# ui-labels:                 # text on reader controls (search, tables, post lists, section
+#                            # pagination). Each key: a string or a per-category map.
+#                            # Keys: previous, next, first, last, page-of, goto,
+#                            # load-more, filter-placeholder, filter-column,
+#                            # filter-all-columns, row-total, row-count, no-results,
+#                            # enlarge, shrink, maximise, close, download,
+#                            # search, search-no-results
+#   next: "Next"
+#   page-of: "Page {page} of {pages}"   # {page} and {pages} are filled in
 
 # log-url: "https://example.org/mdcms-log"   # POST one JSON record per page view
 #                            # (time, site, page, folder, section, category, session)
