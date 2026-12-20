@@ -302,6 +302,71 @@ items:
 
 ---
 
+### Tables from CSV — `table`
+
+Shows CSV data as a table. The reader can filter, sort and page through the rows. The CSV comes from a file (`source:`) or from the block body. The renderer parses it with [PapaParse](https://www.papaparse.com/), loaded from jsDelivr like the other renderer libraries.
+
+````markdown
+```mdcms table
+source: assets/data/members.csv
+title: Members
+title-level: ###
+rows: 25
+filter: select Name; Town
+columns: Name=Full name; Town; Born=Year of birth
+download: yes
+```
+````
+
+With the CSV in the block body (the first line that is not `key: value` starts the CSV):
+
+````markdown
+```mdcms table
+title: Opening hours
+header: no
+Monday,09-17
+Tuesday,09-17
+```
+````
+
+**Keys** (all optional):
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `source` | site-relative path | — | CSV file to load, e.g. `assets/data/members.csv`. Without it, the block body is the CSV. |
+| `title` | text | — | Heading above the table. No title, no heading. The heading gets an anchor id. |
+| `title-level` | `#` … `######` | `###` | Heading level of `title`, as in the accordion `title-style`. |
+| `header` | `yes` \| `no` | `yes` | `yes`: the first row holds the column names. `no`: every row is data, and the columns are named `A`, `B`, `C` … as in a spreadsheet. Use those names in `columns:` and `filter:`. |
+| `delimiter` | `auto` \| `,` \| `;` \| `tab` \| any character | `auto` | Field separator. `auto` detects `,`, `;` and tab. Excel in Norwegian (and other comma-decimal locales) saves "CSV" with `;`. |
+| `columns` | `name=Label; name; …` | all columns | Selects, orders and renames the columns. A name without `=Label` keeps its own name. Columns not in the list are hidden. Names match the CSV header, not case-sensitive. |
+| `rows` | number | all rows | Rows per page. Adds First, Previous, Page x of y, Next, Last and Go to page controls when there is more than one page. |
+| `filter` | `all` \| `column <name>` \| `select` \| `select <name>; <name>` | no filter | `all`: one text box, searches every visible column. `column Town`: one text box that searches only that column; its placeholder says so. `select`: a text box plus a dropdown to pick the column to search ("All columns" or one column). `select Name; Town` limits the dropdown to those columns. Matching is case-insensitive and finds the text anywhere in the cell. |
+| `sort` | `yes` \| `no` | `yes` | Click a column header to sort: ascending, descending, then back to file order. Number columns sort as numbers, other columns as text (natural order, so `item 2` comes before `item 10`). Empty cells go last. |
+| `view` | `content` \| `full-width` | `content` | `content`: the table stays in the text column. `full-width`: the table fills the main area (the window minus the sidebar, or the whole window width under a top bar). |
+| `download` | `yes` \| `no` | `no` | Adds a button that downloads the CSV. |
+| `row-detail` | `list` \| `table` | `list` | On phones, tapping a row opens it in a full-screen view. `list`: each column as a bold label with the value below it. `table`: a two-column label/value table. |
+
+**Controls**
+
+- **Enlarge / Shrink** switches between `content` and `full-width`.
+- **Maximise** opens the table in a full-window overlay that also covers the navigation. Filter, sort and page are kept. Close it with its button or `Esc`.
+- On screens 600 px wide or less, Enlarge and Maximise are hidden, the table scrolls sideways, and tapping a row opens the row detail (see `row-detail`).
+- The header row stays visible when the table scrolls.
+
+**Cells.** A column where every non-empty cell is a number (`1234`, `-3.5`, `1 234,5`, `1,234.5`) is right-aligned and sorts as numbers. Cells may hold inline Markdown (links, `**bold**`, `` `code` ``). HTML in the CSV is shown as text, never as markup.
+
+**Encoding.** Save the CSV as UTF-8. A UTF-8 byte-order mark is removed.
+
+**Errors.** A missing file, an empty CSV, or an unknown column name in `columns:` or `filter:` shows a red error callout in the page. It names the problem.
+
+**Categories.** The block has no per-category keys. Give a page variant (`members.nb.md`) its own `title:`, `columns:` labels and, if needed, its own `source:` file.
+
+**Labels.** All control text (Previous, Next, Filter…, "12 of 312 rows" …) comes from `ui-labels:` in `config.yml`. See the config reference.
+
+**Bundles and PWAs.** `mdcms bundle` embeds a CSV that a page names under `assets/`. `--offline` also embeds PapaParse. A PWA precaches every file under `assets/`.
+
+---
+
 ## Markdown features
 
 Standard CommonMark plus GFM (GitHub-flavoured) extensions:

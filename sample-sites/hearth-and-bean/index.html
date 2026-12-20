@@ -52,6 +52,7 @@ if ('serviceWorker' in navigator) {
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.7.2/papaparse.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css" id="hljs-light">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" id="hljs-dark" disabled>
 <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
@@ -1126,6 +1127,69 @@ a.pagination-link:hover { background: var(--nav-hover-bg); color: var(--font-col
   color: var(--font-colour);
 }
 
+/* ═══════════════════════════════════════════
+   TABLE TAG (```mdcms table)
+   ═══════════════════════════════════════════ */
+.mdcms-table-holder { margin: 1.25rem 0; }
+.mdcms-table { position: relative; background: var(--bg-main); }
+.mdcms-table-title { margin-top: 0; }
+.mdcms-table-toolbar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem;
+  margin-bottom: 0.6rem; font-size: 0.85rem;
+}
+.mdcms-table-filter { display: flex; gap: 0.4rem; flex: 1 1 16rem; min-width: 0; }
+.mdcms-table-filter-input, .mdcms-table-filter-select {
+  padding: 0.35rem 0.6rem; border: 1px solid var(--divider); border-radius: 4px;
+  background: var(--bg-main); color: var(--font-colour); font: inherit;
+}
+.mdcms-table-filter-input { flex: 1; min-width: 0; }
+.mdcms-table-count { color: var(--font-colour-muted); }
+.mdcms-table-actions { display: flex; gap: 0.3rem; margin-left: auto; }
+.mdcms-table-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2rem; height: 2rem; padding: 0; border: 1px solid var(--divider); border-radius: 4px;
+  background: var(--bg-main); color: var(--font-colour-muted); cursor: pointer;
+}
+.mdcms-table-btn:hover { color: var(--accent); background: var(--nav-hover-bg); }
+.mdcms-table-btn svg { width: 16px; height: 16px; }
+.mdcms-table-scroll { overflow: auto; max-height: 70vh; border: 1px solid var(--table-border); }
+.md-content .mdcms-table-scroll table { margin: 0; border: none; }
+.mdcms-table-scroll thead th {
+  position: sticky; top: 0; z-index: 1;
+  background: linear-gradient(var(--table-header-bg), var(--table-header-bg)), var(--bg-main);
+}
+.mdcms-table-scroll tr > :first-child { border-left: none; }
+.mdcms-table-scroll tr > :last-child { border-right: none; }
+.mdcms-table-scroll thead th { border-top: none; }
+.mdcms-table th.num, .mdcms-table td.num { text-align: right; }
+.mdcms-table-sort {
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3em; font-weight: inherit;
+}
+.mdcms-table-sort::after { content: '\2195'; opacity: 0.35; font-size: 0.85em; }
+.mdcms-table th[aria-sort="ascending"] .mdcms-table-sort::after { content: '\2191'; opacity: 1; }
+.mdcms-table th[aria-sort="descending"] .mdcms-table-sort::after { content: '\2193'; opacity: 1; }
+.mdcms-table-empty td { text-align: center; color: var(--font-colour-muted); font-style: italic; }
+.mdcms-table-pager:empty { display: none; }
+.mdcms-table-overlay {
+  position: fixed; inset: 0; z-index: 1000; background: var(--bg-main);
+  display: flex; flex-direction: column; padding: 1rem 1.5rem; overflow: auto;
+}
+.mdcms-table-overlay > .mdcms-table { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.mdcms-table-overlay > .mdcms-table > .mdcms-table-scroll { flex: 1; max-height: none; }
+.mdcms-table-overlay-close { align-self: flex-end; margin-bottom: 0.5rem; flex-shrink: 0; }
+body.mdcms-overlay-open { overflow: hidden; }
+.mdcms-table-detail-body dt { font-weight: 700; margin-top: 0.9rem; }
+.mdcms-table-detail-body dd { margin: 0.15rem 0 0; }
+@media (max-width: 600px) {
+  .mdcms-table-desktop-only { display: none; }
+  .mdcms-table tbody tr:not(.mdcms-table-empty) { cursor: pointer; }
+  .mdcms-table-overlay { padding: 0.75rem 1rem; }
+}
+@media print {
+  .mdcms-table-toolbar, .mdcms-table-pager { display: none; }
+  .mdcms-table-scroll { max-height: none; overflow: visible; }
+}
+
 .post-pagination {
   display: flex;
   align-items: center;
@@ -1878,7 +1942,7 @@ body.scanlines-active::after {
       ? el('a', { className: 'pagination-link pagination-prev', href: '#' + prev.file, title: pageDisplayTitle(prev) })
       : el('span', { className: 'pagination-link pagination-prev disabled' });
     prevLink.appendChild(iconEl('keyboard_arrow_right', 'pagination-arrow pagination-arrow-prev'));
-    prevLink.appendChild(document.createTextNode('Previous'));
+    prevLink.appendChild(document.createTextNode(uiLabel('previous')));
     if (prev) prevLink.addEventListener('click', e => { e.preventDefault(); navigateTo(prev.file); });
     bar.appendChild(prevLink);
 
@@ -1887,7 +1951,7 @@ body.scanlines-active::after {
     const nextLink = next
       ? el('a', { className: 'pagination-link pagination-next', href: '#' + next.file, title: pageDisplayTitle(next) })
       : el('span', { className: 'pagination-link pagination-next disabled' });
-    nextLink.appendChild(document.createTextNode('Next'));
+    nextLink.appendChild(document.createTextNode(uiLabel('next')));
     nextLink.appendChild(iconEl('keyboard_arrow_right', 'pagination-arrow pagination-arrow-next'));
     if (next) nextLink.addEventListener('click', e => { e.preventDefault(); navigateTo(next.file); });
     bar.appendChild(nextLink);
@@ -2534,20 +2598,20 @@ function fmtDatetime(dtStr) {
         listWrap.appendChild(makePostList(entries.slice(start, start + batchSize)));
 
         pagBar.innerHTML = '';
-        var info = el('span', { className: 'page-info', textContent: 'Page ' + currentPg + '/' + totalPages });
+        var info = el('span', { className: 'page-info', textContent: uiLabel('page-of', { page: currentPg, pages: totalPages }) });
         pagBar.appendChild(info);
 
-        var prev = el('button', { className: 'page-btn', textContent: '\u2039 Previous' });
+        var prev = el('button', { className: 'page-btn', textContent: '\u2039 ' + uiLabel('previous') });
         prev.disabled = currentPg <= 1;
         prev.addEventListener('click', function() { currentPg--; showPage(); });
         pagBar.appendChild(prev);
 
-        var next = el('button', { className: 'page-btn', textContent: 'Next \u203A' });
+        var next = el('button', { className: 'page-btn', textContent: uiLabel('next') + ' \u203A' });
         next.disabled = currentPg >= totalPages;
         next.addEventListener('click', function() { currentPg++; showPage(); });
         pagBar.appendChild(next);
 
-        var jumpLabel = el('span', { className: 'page-jump-label', textContent: 'Jump to page' });
+        var jumpLabel = el('span', { className: 'page-jump-label', textContent: uiLabel('goto') });
         pagBar.appendChild(jumpLabel);
         var jumpInput = document.createElement('input');
         jumpInput.type = 'number'; jumpInput.className = 'page-jump';
@@ -2571,7 +2635,7 @@ function fmtDatetime(dtStr) {
         var oldBtn = container.querySelector('.post-load-more');
         if (oldBtn) oldBtn.remove();
         if (shown < entries.length) {
-          var btn = el('button', { className: 'post-load-more', textContent: 'Load more' });
+          var btn = el('button', { className: 'post-load-more', textContent: uiLabel('load-more') });
           btn.addEventListener('click', function() { shown += batchSize; showBatch(); });
           container.appendChild(btn);
         }
@@ -3146,6 +3210,450 @@ function fmtDatetime(dtStr) {
     container.replaceWith(wrapper);
   }
 
+  // ─── UI labels (config.yml `ui-labels:`) ──────────────────
+  // Every reader-facing control label (table controls, post-list and section
+  // pagination). Each key takes a plain string or a per-category map, the same
+  // shape as offline-message. {name} placeholders are filled in by uiLabel().
+  const DEFAULT_UI_LABELS = {
+    'previous': 'Previous',
+    'next': 'Next',
+    'first': 'First',
+    'last': 'Last',
+    'page-of': 'Page {page} of {pages}',
+    'goto': 'Go to page',
+    'load-more': 'Load more',
+    'filter-placeholder': 'Filter\u2026',
+    'filter-column': 'Filter by {column}',
+    'filter-all-columns': 'All columns',
+    'row-total': '{total} rows',
+    'row-count': '{shown} of {total} rows',
+    'no-results': 'No matching rows',
+    'enlarge': 'Enlarge',
+    'shrink': 'Shrink',
+    'maximise': 'Maximise',
+    'close': 'Close',
+    'download': 'Download CSV'
+  };
+
+  function uiLabel(key, vars) {
+    let v = (config['ui-labels'] || {})[key];
+    if (v && typeof v === 'object') {
+      v = v[activeCategory] || v[defaultCategoryCode] || v.en || Object.values(v)[0];
+    }
+    let s = (v === undefined || v === null || v === '') ? DEFAULT_UI_LABELS[key] : String(v);
+    if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+    return s;
+  }
+
+  // ─── Table tag (```mdcms table) ───────────────────────────
+  // CSV from `source:` (a site-relative path) or from the block body, parsed
+  // with PapaParse. Filter, then sort, then paginate — always over the whole
+  // data set, never only the rows on screen.
+  var TABLE_SVG = {
+    enlarge: '<polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="3" y1="12" x2="21" y2="12"/>',
+    shrink: '<polyline points="3 8 7 12 3 16"/><polyline points="21 8 17 12 21 16"/><line x1="7" y1="12" x2="17" y2="12"/>',
+    maximise: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>',
+    close: '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
+    download: '<path d="M12 4v11"/><polyline points="7 10 12 15 17 10"/><line x1="5" y1="20" x2="19" y2="20"/>'
+  };
+
+  function tableIconButton(name, label, onClick) {
+    var b = el('button', { type: 'button', className: 'mdcms-table-btn mdcms-table-btn-' + name, title: label, 'aria-label': label });
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TABLE_SVG[name] + '</svg>';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // A, B, … Z, AA, AB … — column names for a CSV without a header row.
+  function spreadsheetColumnName(i) {
+    var s = '';
+    for (i = i + 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s;
+    return s;
+  }
+
+  // "1234", "-3.5", "1 234,5" and "1,234.5" are numbers; anything else is text.
+  function parseTableNumber(v) {
+    var s = String(v).replace(/[\s\u00a0]/g, '');
+    if (!s) return null;
+    if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+    else if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+    if (!/^[-+]?(\d+(\.\d*)?|\.\d+)(e[-+]?\d+)?$/i.test(s)) return null;
+    return parseFloat(s);
+  }
+
+  // Inline markdown (links, bold, code) in a cell. Raw HTML in the CSV is
+  // escaped first, so it shows as text and never as markup.
+  function tableCellHtml(text) {
+    var esc = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (!/[*_`\[~\\]/.test(esc)) return esc;
+    return renderMarkdown(esc).trim().replace(/^<p>([\s\S]*)<\/p>$/, '$1');
+  }
+
+  function tableError(container, msg) {
+    renderCalloutTag(container, { tagName: 'callout-error', options: {}, body: msg });
+  }
+
+  // `columns: name=Full name; town; born=Year of birth`
+  function parseColumnSpec(spec) {
+    return String(spec).split(';').map(function(part) {
+      var i = part.indexOf('=');
+      var key = (i === -1 ? part : part.slice(0, i)).trim();
+      var label = i === -1 ? key : part.slice(i + 1).trim();
+      return { key: key, label: label || key };
+    }).filter(function(c) { return c.key; });
+  }
+
+  // A full-window dialog for the table. Closes on its button, Escape, or any
+  // navigation (an internal link clicked inside it).
+  function openTableOverlay(extraClass, fill, onClose) {
+    var overlay = el('div', { className: 'mdcms-table-overlay' + (extraClass ? ' ' + extraClass : ''), role: 'dialog', 'aria-modal': 'true' });
+    var closeBtn = tableIconButton('close', uiLabel('close'), close);
+    closeBtn.classList.add('mdcms-table-overlay-close');
+    overlay.appendChild(closeBtn);
+    fill(overlay);
+    document.body.appendChild(overlay);
+    document.body.classList.add('mdcms-overlay-open');
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('popstate', close);
+    window.addEventListener('hashchange', close);
+    closeBtn.focus();
+    function close() {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('popstate', close);
+      window.removeEventListener('hashchange', close);
+      if (onClose) onClose();
+      overlay.remove();
+      document.body.classList.remove('mdcms-overlay-open');
+    }
+  }
+
+  function renderTableTag(container, tag) {
+    var o = tag.options;
+    var holder = el('div', { className: 'mdcms-table-holder' });
+    container.replaceWith(holder);
+    var load = o.source
+      ? fetchContent(o.source).then(function(r) {
+          if (!r.ok) throw new Error('Table: could not load `' + o.source + '` (HTTP ' + r.status + ').');
+          return r.text();
+        })
+      : Promise.resolve(tag.body || '');
+    load.then(function(text) { buildTable(holder, tag, text); })
+        .catch(function(e) { tableError(holder, e.message || String(e)); });
+  }
+
+  function buildTable(holder, tag, text) {
+    var o = tag.options;
+    if (typeof Papa === 'undefined') { tableError(holder, 'Table: the CSV library (PapaParse) did not load.'); return; }
+    text = String(text).replace(/^\uFEFF/, '');
+    var delim = (o.delimiter || 'auto').trim().toLowerCase();
+    var parsed = Papa.parse(text, {
+      delimiter: delim === 'auto' ? '' : (delim === 'tab' ? '\t' : delim),
+      skipEmptyLines: 'greedy'
+    });
+    var data = parsed.data;
+    if (!data.length) { tableError(holder, 'Table: the CSV has no rows.'); return; }
+
+    var width = data.reduce(function(m, r) { return Math.max(m, r.length); }, 0);
+    var hasHeader = String(o.header || 'yes').trim().toLowerCase() !== 'no';
+    var headers = [];
+    for (var h = 0; h < width; h++) {
+      headers.push(hasHeader ? String(data[0][h] == null ? '' : data[0][h]).trim() : spreadsheetColumnName(h));
+    }
+    var rows = (hasHeader ? data.slice(1) : data).map(function(r) {
+      var out = [];
+      for (var i = 0; i < width; i++) out.push(r[i] == null ? '' : String(r[i]));
+      return out;
+    });
+
+    function findColumn(name) {
+      var n = name.trim().toLowerCase();
+      return headers.findIndex(function(hd) { return hd.toLowerCase() === n; });
+    }
+
+    // Visible columns: `columns:` selects, orders and renames; default is all.
+    var cols;
+    if (o.columns) {
+      var missing = [];
+      cols = parseColumnSpec(o.columns).map(function(c) {
+        var idx = findColumn(c.key);
+        if (idx === -1) missing.push(c.key);
+        return { idx: idx, label: c.label };
+      });
+      if (missing.length) { tableError(holder, 'Table: unknown column(s) in `columns:`: ' + missing.join(', ') + '. The CSV has: ' + headers.join(', ') + '.'); return; }
+    } else {
+      cols = headers.map(function(hd, i) { return { idx: i, label: hd }; });
+    }
+    cols.forEach(function(c) {
+      var nonEmpty = rows.filter(function(r) { return r[c.idx].trim() !== ''; });
+      c.numeric = nonEmpty.length > 0 && nonEmpty.every(function(r) { return parseTableNumber(r[c.idx]) !== null; });
+    });
+
+    // Filter: `all` | `column <name>` | `select [name; name]`
+    var filterSpec = String(o.filter || '').trim();
+    var filterMode = null, filterCols = cols, filterColumn = null;
+    var fm = filterSpec.match(/^(all|column|select)\b\s*(.*)$/i);
+    if (fm) {
+      filterMode = fm[1].toLowerCase();
+      var rest = fm[2].trim();
+      if (filterMode === 'column' || (filterMode === 'select' && rest)) {
+        var names = filterMode === 'column' ? [rest] : rest.split(';');
+        var bad = [];
+        filterCols = names.map(function(nm) {
+          var idx = findColumn(nm);
+          if (idx === -1) { bad.push(nm.trim()); return null; }
+          var shown = cols.find(function(c) { return c.idx === idx; });
+          return { idx: idx, label: shown ? shown.label : headers[idx] };
+        }).filter(Boolean);
+        if (bad.length) { tableError(holder, 'Table: unknown column(s) in `filter:`: ' + bad.join(', ') + '.'); return; }
+        filterColumn = filterMode === 'column' ? filterCols[0] : null;
+      }
+    } else if (filterSpec && !/^(no|none|off|false)$/i.test(filterSpec)) {
+      tableError(holder, 'Table: `filter:` must be `all`, `column <name>` or `select`.');
+      return;
+    }
+
+    var pageSize = parseInt(o.rows, 10) > 0 ? parseInt(o.rows, 10) : 0;
+    var sortable = !/^(no|off|false)$/i.test(String(o.sort || 'yes').trim());
+    var detailMode = String(o['row-detail'] || 'list').trim().toLowerCase() === 'table' ? 'table' : 'list';
+    var state = { query: '', filterIdx: -1, sortCol: -1, sortDir: 0, page: 1 };
+    var collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+    // ── DOM
+    var widget = el('div', { className: 'mdcms-table' });
+    var lvl = (String(o['title-level'] || '###').match(/^#{1,6}$/) || ['###'])[0].length;
+    var titleEl = null;
+    if (o.title) {
+      titleEl = el('h' + lvl, { className: 'mdcms-table-title', id: slugify(o.title), textContent: o.title });
+    }
+
+    var toolbar = el('div', { className: 'mdcms-table-toolbar' });
+    var filterInput = null, filterSelect = null;
+    if (filterMode) {
+      var fwrap = el('div', { className: 'mdcms-table-filter' });
+      if (filterMode === 'select') {
+        filterSelect = el('select', { className: 'mdcms-table-filter-select', 'aria-label': uiLabel('filter-all-columns') });
+        filterSelect.appendChild(el('option', { value: '-1', textContent: uiLabel('filter-all-columns') }));
+        filterCols.forEach(function(c) { filterSelect.appendChild(el('option', { value: String(c.idx), textContent: c.label })); });
+        filterSelect.addEventListener('change', function() { state.filterIdx = parseInt(filterSelect.value, 10); state.page = 1; draw(); });
+        fwrap.appendChild(filterSelect);
+      }
+      var ph = filterColumn ? uiLabel('filter-column', { column: filterColumn.label }) : uiLabel('filter-placeholder');
+      filterInput = el('input', { type: 'search', className: 'mdcms-table-filter-input', placeholder: ph, 'aria-label': ph });
+      filterInput.addEventListener('input', function() { state.query = filterInput.value; state.page = 1; draw(); });
+      fwrap.appendChild(filterInput);
+      toolbar.appendChild(fwrap);
+    }
+    var countEl = el('span', { className: 'mdcms-table-count' });
+    toolbar.appendChild(countEl);
+
+    var actions = el('div', { className: 'mdcms-table-actions' });
+    if (/^(yes|true|on)$/i.test(String(o.download || '').trim())) {
+      var href = o.source || URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+      var fname = o.source && !/^data:/.test(o.source) ? o.source.split('/').pop() : slugify(o.title || 'table') + '.csv';
+      var dl = el('a', { className: 'mdcms-table-btn', href: href, download: fname, title: uiLabel('download'), 'aria-label': uiLabel('download') });
+      dl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TABLE_SVG.download + '</svg>';
+      actions.appendChild(dl);
+    }
+    var wide = String(o.view || 'content').trim().toLowerCase() === 'full-width';
+    var sizeBtn = tableIconButton(wide ? 'shrink' : 'enlarge', uiLabel(wide ? 'shrink' : 'enlarge'), function() { setWide(!wide); });
+    sizeBtn.classList.add('mdcms-table-desktop-only');
+    var maxBtn = tableIconButton('maximise', uiLabel('maximise'), function() { openMaximised(); });
+    maxBtn.classList.add('mdcms-table-desktop-only');
+    actions.appendChild(sizeBtn);
+    actions.appendChild(maxBtn);
+    toolbar.appendChild(actions);
+
+    var scroll = el('div', { className: 'mdcms-table-scroll' });
+    var table = el('table');
+    var thead = el('thead');
+    var headRow = el('tr');
+    var ths = cols.map(function(c, ci) {
+      var th = el('th', { scope: 'col', className: c.numeric ? 'num' : '' });
+      if (sortable) {
+        var sb = el('button', { type: 'button', className: 'mdcms-table-sort', textContent: c.label });
+        sb.addEventListener('click', function() {
+          if (state.sortCol !== ci) { state.sortCol = ci; state.sortDir = 1; }
+          else if (state.sortDir === 1) state.sortDir = -1;
+          else { state.sortCol = -1; state.sortDir = 0; }
+          state.page = 1;
+          draw();
+        });
+        th.appendChild(sb);
+      } else {
+        th.textContent = c.label;
+      }
+      headRow.appendChild(th);
+      return th;
+    });
+    thead.appendChild(headRow);
+    var tbody = el('tbody');
+    table.appendChild(thead);
+    table.appendChild(tbody);
+    scroll.appendChild(table);
+    var pager = el('div', { className: 'post-pagination mdcms-table-pager' });
+
+    if (titleEl) widget.appendChild(titleEl);
+    widget.appendChild(toolbar);
+    widget.appendChild(scroll);
+    widget.appendChild(pager);
+    holder.appendChild(widget);
+
+    // ── Data pipeline
+    function visibleRows() {
+      var list = rows;
+      var q = state.query.trim().toLocaleLowerCase();
+      if (q) {
+        var lookIn = filterColumn ? [filterColumn.idx]
+          : state.filterIdx >= 0 ? [state.filterIdx]
+          : filterCols.map(function(c) { return c.idx; });
+        list = list.filter(function(r) {
+          return lookIn.some(function(i) { return r[i].toLocaleLowerCase().indexOf(q) !== -1; });
+        });
+      }
+      if (state.sortCol >= 0) {
+        var c = cols[state.sortCol], dir = state.sortDir;
+        list = list.slice().sort(function(a, b) {
+          var x = a[c.idx], y = b[c.idx];
+          if (x.trim() === '' || y.trim() === '') return (x.trim() === '') - (y.trim() === '');
+          return dir * (c.numeric ? parseTableNumber(x) - parseTableNumber(y) : collator.compare(x, y));
+        });
+      }
+      return list;
+    }
+
+    function draw() {
+      var list = visibleRows();
+      var pages = pageSize ? Math.max(1, Math.ceil(list.length / pageSize)) : 1;
+      if (state.page > pages) state.page = pages;
+      var shown = pageSize ? list.slice((state.page - 1) * pageSize, state.page * pageSize) : list;
+
+      ths.forEach(function(th, i) {
+        th.setAttribute('aria-sort', i === state.sortCol ? (state.sortDir === 1 ? 'ascending' : 'descending') : 'none');
+      });
+
+      tbody.innerHTML = '';
+      if (!list.length) {
+        var tr0 = el('tr', { className: 'mdcms-table-empty' });
+        tr0.appendChild(el('td', { colspan: String(cols.length), textContent: uiLabel('no-results') }));
+        tbody.appendChild(tr0);
+      }
+      shown.forEach(function(r) {
+        var tr = el('tr');
+        cols.forEach(function(c) {
+          tr.appendChild(el('td', { className: c.numeric ? 'num' : '', innerHTML: tableCellHtml(r[c.idx]) }));
+        });
+        tr.addEventListener('click', function(ev) {
+          if (ev.target.closest('a')) return;
+          if (window.matchMedia('(max-width: 600px)').matches) openRowDetail(r);
+        });
+        tbody.appendChild(tr);
+      });
+
+      countEl.textContent = list.length === rows.length
+        ? uiLabel('row-total', { total: rows.length })
+        : uiLabel('row-count', { shown: list.length, total: rows.length });
+
+      pager.innerHTML = '';
+      if (pages > 1) {
+        function pbtn(key, target, disabled) {
+          var b = el('button', { type: 'button', className: 'page-btn', textContent: uiLabel(key) });
+          b.disabled = disabled;
+          b.addEventListener('click', function() { state.page = target; draw(); });
+          pager.appendChild(b);
+        }
+        pbtn('first', 1, state.page <= 1);
+        pbtn('previous', state.page - 1, state.page <= 1);
+        pager.appendChild(el('span', { className: 'page-info', textContent: uiLabel('page-of', { page: state.page, pages: pages }) }));
+        pbtn('next', state.page + 1, state.page >= pages);
+        pbtn('last', pages, state.page >= pages);
+        pager.appendChild(el('span', { className: 'page-jump-label', textContent: uiLabel('goto') }));
+        var jump = el('input', { type: 'number', className: 'page-jump', min: '1', max: String(pages), 'aria-label': uiLabel('goto') });
+        jump.value = state.page;
+        jump.addEventListener('change', function() {
+          var v = parseInt(jump.value, 10);
+          if (v >= 1 && v <= pages) { state.page = v; draw(); }
+        });
+        pager.appendChild(jump);
+      }
+    }
+
+    // ── Full width: the table widens to the main area (everything right of the
+    // sidebar, or the whole window under a top bar), keeping the page padding.
+    var resizeObs = null;
+    function placeWide() {
+      if (!holder.isConnected) { if (resizeObs) resizeObs.disconnect(); return; }
+      widget.style.width = '';
+      widget.style.left = '';
+      if (!wide || widget.parentNode !== holder) return;
+      var area = holder.closest('.main-area');
+      var content = holder.closest('.main-content');
+      if (!area || !content) return;
+      var a = area.getBoundingClientRect();
+      var pad = parseFloat(getComputedStyle(content).paddingLeft) || 0;
+      var target = Math.max(a.width - 2 * pad, holder.getBoundingClientRect().width);
+      widget.style.width = target + 'px';
+      widget.style.left = (a.left + pad - widget.getBoundingClientRect().left) + 'px';
+    }
+    function setWide(v) {
+      wide = v;
+      widget.classList.toggle('mdcms-table-wide', wide);
+      var name = wide ? 'shrink' : 'enlarge';
+      var fresh = tableIconButton(name, uiLabel(name), function() { setWide(!wide); });
+      fresh.classList.add('mdcms-table-desktop-only');
+      sizeBtn.replaceWith(fresh);
+      sizeBtn = fresh;
+      placeWide();
+    }
+    if (window.ResizeObserver) {
+      var areaEl = holder.closest('.main-area');
+      if (areaEl) { resizeObs = new ResizeObserver(function() { placeWide(); }); resizeObs.observe(areaEl); }
+    }
+    window.addEventListener('resize', placeWide);
+
+    // ── Maximise: the same widget (with its filter, sort and page state)
+    // moves into a fixed overlay over the whole window, and back on close.
+    function openMaximised() {
+      maxBtn.style.display = 'none';
+      sizeBtn.style.display = 'none';
+      widget.style.width = '';
+      widget.style.left = '';
+      openTableOverlay('', function(overlay) { overlay.appendChild(widget); }, function() {
+        maxBtn.style.display = '';
+        sizeBtn.style.display = '';
+        holder.appendChild(widget);
+        placeWide();
+      });
+    }
+
+    // ── Phones: tap a row to see it as label/value pairs in an overlay.
+    function openRowDetail(r) {
+      var body = el('div', { className: 'mdcms-table-detail-body md-content' });
+      if (detailMode === 'table') {
+        var t = el('table');
+        cols.forEach(function(c) {
+          var tr = el('tr');
+          tr.appendChild(el('th', { scope: 'row', textContent: c.label }));
+          tr.appendChild(el('td', { innerHTML: tableCellHtml(r[c.idx]) }));
+          t.appendChild(tr);
+        });
+        body.appendChild(t);
+      } else {
+        var dl = el('dl');
+        cols.forEach(function(c) {
+          dl.appendChild(el('dt', { textContent: c.label }));
+          dl.appendChild(el('dd', { innerHTML: tableCellHtml(r[c.idx]) || '\u00a0' }));
+        });
+        body.appendChild(dl);
+      }
+      openTableOverlay('mdcms-table-detail', function(overlay) { overlay.appendChild(body); });
+    }
+
+    if (wide) widget.classList.add('mdcms-table-wide');
+    draw();
+    placeWide();
+  }
+
   function hydrateMdcmsTags() {
     document.querySelectorAll('.mdcms-tag').forEach(function(tagEl) {
       try {
@@ -3158,6 +3666,8 @@ function fmtDatetime(dtStr) {
           renderTabsTag(tagEl, cfg);
         } else if (/^accordion(-underline|-filled)?$/.test(cfg.tagName)) {
           renderAccordionTag(tagEl, cfg);
+        } else if (cfg.tagName === 'table') {
+          renderTableTag(tagEl, cfg);
         } else {
           renderPostTag(tagEl, cfg);
         }

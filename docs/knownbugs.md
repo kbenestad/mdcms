@@ -12,6 +12,16 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Open bugs
 
+### Post-list "Go to page" box: number not centred
+
+**Symptom:** In a post list with `paginate: yes`, the number in the page-jump box sits on the left instead of in the centre.
+
+**Root cause:** The `.page-jump` rule in `app/index.html` says `text-align: centre;` (British spelling). CSS only knows `center`, so the browser drops the declaration.
+
+**Fix (not yet done):** Change it to `text-align: center;`.
+
+---
+
 ### A category switch forced by navigation leaves a stale `?cat=` in the URL
 
 **Symptom:** When the renderer switches back to `default-category` by itself — because the active category has no variant for the page being opened, or because a scoped category's sections were left — the selector and the content update correctly, but the address bar keeps the old `?cat=<code>`. The page then shows English while the URL claims `?cat=beta`. Only visible when the navigation came from a hash change or the Back/Forward buttons; clicking a nav link rewrites the URL correctly. Copying such a URL hands someone a link whose `?cat=` does not match what they will see (they still get the right page — the same revert runs again on load — so this is a cosmetic and link-sharing defect, not a wrong-content one).
@@ -38,7 +48,7 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 **Root cause:** `fetch_deps()` in `mdcms.py` references three names — `CDN_DEPS`, `_fetch_bunny_fonts()`, and `_patch_index_html()` — that are used but never defined anywhere in the module. They appear to have been dropped (or never landed) when the command was added.
 
-**Fix (not yet done):** Reintroduce a `CDN_DEPS` list mapping each CDN URL in `app/index.html` (js-yaml, marked, fuse.js, highlight.js + its two stylesheets) to a local `assets/required/vendors/` path, plus `_fetch_bunny_fonts()` (download Bunny Font CSS + font files referenced by `theme.yml`) and `_patch_index_html()` (rewrite the CDN `<script>`/`<link>` URLs and injected Bunny `@font-face` URLs to the local copies). Until then, offline bundling must be done by hand.
+**Fix (not yet done):** Reintroduce a `CDN_DEPS` list mapping each CDN URL in `app/index.html` (js-yaml, marked, fuse.js, papaparse, highlight.js + its two stylesheets) to a local `assets/required/vendors/` path, plus `_fetch_bunny_fonts()` (download Bunny Font CSS + font files referenced by `theme.yml`) and `_patch_index_html()` (rewrite the CDN `<script>`/`<link>` URLs and injected Bunny `@font-face` URLs to the local copies). Until then, offline bundling must be done by hand.
 
 ---
 

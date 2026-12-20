@@ -66,6 +66,15 @@ offline-message: "This page is not available offline. Connect to the internet an
 #   en: "Last updated"
 #   nb: "Sist oppdatert"
 
+# ui-labels:                 # text on reader controls (tables, post lists, section
+#                            # pagination). Each key: a string or a per-category map.
+#                            # Keys: previous, next, first, last, page-of, goto,
+#                            # load-more, filter-placeholder, filter-column,
+#                            # filter-all-columns, row-total, row-count, no-results,
+#                            # enlarge, shrink, maximise, close, download
+#   next: "Next"
+#   page-of: "Page {page} of {pages}"   # {page} and {pages} are filled in
+
 # log-url: "https://example.org/mdcms-log"   # POST one JSON record per page view
 #                            # (time, site, page, folder, section, category, session)
 #                            # to this URL. session is a random id kept in sessionStorage:
