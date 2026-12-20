@@ -84,6 +84,12 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
+_Nothing yet._
+
+---
+
+## Fixed in v0.15.0
+
 ### Callout icons were requested twice on every page load
 
 **Symptom:** On a site whose theme sets a callout `icon:` to a stock name (e.g. `info`), the browser fetched `assets/icons/info.svg`, `warning.svg`, `success.svg` and `error.svg` twice on each first load.
