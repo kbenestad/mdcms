@@ -51,11 +51,8 @@ if ('serviceWorker' in navigator) {
 <!-- Libraries (CDN) -->
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.7.2/papaparse.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css" id="hljs-light">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" id="hljs-dark" disabled>
-<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
 
 <style>
 /* ═══════════════════════════════════════════
@@ -1477,6 +1474,33 @@ body.scanlines-active::after {
     return fetch(url, opts);
   }
 
+  // ─── On-demand libraries ─────────────────────────────────
+  // Only js-yaml and marked are needed on every page, so only they are <script>
+  // tags in <head>. These three load the first time a page needs them: code
+  // highlighting, search, CSV tables. The key is the global each one defines.
+  // A global that already exists (mdcms bundle --offline inlines all three)
+  // means no request at all.
+  const LAZY_LIBS = {
+    hljs: 'https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js',
+    Fuse: 'https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js',
+    Papa: 'https://cdn.jsdelivr.net/npm/papaparse@5.7.2/papaparse.min.js'
+  };
+  const libPromises = {};
+
+  function loadLib(name) {
+    if (window[name]) return Promise.resolve(window[name]);
+    if (!libPromises[name]) {
+      libPromises[name] = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = LAZY_LIBS[name];
+        s.onload = () => resolve(window[name]);
+        s.onerror = () => { delete libPromises[name]; reject(new Error('could not load ' + LAZY_LIBS[name])); };
+        document.head.appendChild(s);
+      });
+    }
+    return libPromises[name];
+  }
+
   // ─── State ────────────────────────────────────────────────
 
   // Capture the intended pathname before anything mutates the URL.
@@ -1559,14 +1583,19 @@ body.scanlines-active::after {
     return String(name).trim().replace(/\.svg$/i, '').toLowerCase().replace(/[\s-]+/g, '_') + '.svg';
   }
 
-  async function loadIcon(name) {
+  // One fetch per icon, also when two callers ask at the same time (the boot
+  // preload list can name a callout icon twice: once as core, once as a theme
+  // override).
+  const iconRequests = {};
+  function loadIcon(name) {
     const filename = normaliseIconName(name);
-    if (filename in iconCache) return iconCache[filename];
-    try {
-      const resp = await fetch('assets/icons/' + filename);
-      iconCache[filename] = resp.ok ? await resp.text() : null;
-    } catch (e) { iconCache[filename] = null; }
-    return iconCache[filename];
+    if (!iconRequests[filename]) {
+      iconRequests[filename] = fetch('assets/icons/' + filename)
+        .then(resp => resp.ok ? resp.text() : null)
+        .catch(() => null)
+        .then(svg => { iconCache[filename] = svg; return svg; });
+    }
+    return iconRequests[filename];
   }
 
   function getIcon(name) {
@@ -3338,7 +3367,8 @@ function fmtDatetime(dtStr) {
           return r.text();
         })
       : Promise.resolve(tag.body || '');
-    load.then(function(text) { buildTable(holder, tag, text); })
+    Promise.all([load, loadLib('Papa').catch(function() { return null; })])
+        .then(function(res) { buildTable(holder, tag, res[0]); })
         .catch(function(e) { tableError(holder, e.message || String(e)); });
   }
 
@@ -3669,7 +3699,9 @@ function fmtDatetime(dtStr) {
         } else if (cfg.tagName === 'table') {
           renderTableTag(tagEl, cfg);
         } else {
-          renderPostTag(tagEl, cfg);
+          loadSearchIndex().then(function() {
+            try { renderPostTag(tagEl, cfg); } catch (e) { tagEl.textContent = 'Error rendering tag.'; }
+          });
         }
       } catch (e) {
         tagEl.textContent = 'Error rendering tag.';
@@ -3800,6 +3832,7 @@ function fmtDatetime(dtStr) {
   // to refill, so re-fetch what the renderer knows about past the HTTP cache;
   // the reload that follows then reads the fresh copies.
   async function rewarmHttpCache() {
+    await loadSearchIndex();
     const urls = new Set(['index.html', 'config.yml', 'nav.yml', 'search.json']);
     if (config.theme) urls.add(config.theme);
     (navData || []).forEach(p => { if (p && p.file) urls.add(p.file); });
@@ -4149,6 +4182,7 @@ function fmtDatetime(dtStr) {
       debounceTimer = setTimeout(() => doSearch(input.value, results), 200);
     });
     input.addEventListener('focus', () => {
+      ensureFuse();
       if (input.value.trim() && results.children.length) results.classList.add('active');
     });
     document.addEventListener('click', (e) => {
@@ -4272,8 +4306,45 @@ function fmtDatetime(dtStr) {
     document.documentElement.style.setProperty('--line-height-body', lh ? String(lh) : (defaultLineHeight || '1.7'));
   }
 
+  // search.json is not needed to show a page, so boot starts it only after
+  // first paint. Post lists also read it, and wait for it here.
+  let searchIndexPromise = null;
+  function loadSearchIndex() {
+    if (!searchIndexPromise) {
+      searchIndexPromise = (config.search === false ? Promise.resolve(null) : fetchContent('search.json'))
+        .then(r => (r && r.ok) ? r.json() : null)
+        .then(data => { if (Array.isArray(data)) searchIndex = data; })
+        .catch(() => { /* search index optional */ });
+    }
+    return searchIndexPromise;
+  }
+
+  let fusePromise = null;
+  function ensureFuse() {
+    if (!fusePromise) {
+      fusePromise = Promise.all([loadSearchIndex(), loadLib('Fuse')]).then(() => {
+        fuseInstance = new Fuse(searchIndex, {
+          keys: [
+            { name: 'title', weight: 3 },
+            { name: 'keywords', weight: 2 },
+            { name: 'description', weight: 1.5 },
+            { name: 'body', weight: 1 }
+          ],
+          threshold: 0.35,
+          ignoreLocation: true,
+          includeMatches: true
+        });
+      }).catch(() => { fusePromise = null; });
+    }
+    return fusePromise;
+  }
+
   function doSearch(query, resultsEl) {
     resultsEl.innerHTML = '';
+    if (query.trim() && !fuseInstance) {
+      ensureFuse().then(() => { if (fuseInstance) doSearch(query, resultsEl); });
+      return;
+    }
     if (!query.trim() || !fuseInstance) {
       resultsEl.classList.remove('active');
       return;
@@ -4782,8 +4853,9 @@ function fmtDatetime(dtStr) {
     if (descMeta) descMeta.setAttribute('content', meta.description || config.sitedescription || '');
     if (meta.language) document.documentElement.setAttribute('lang', meta.language);
 
-    if (typeof hljs !== 'undefined') {
-      contentEl.querySelectorAll('pre code').forEach(block => hljs.highlightElement(block));
+    const codeBlocks = contentEl.querySelectorAll('pre code');
+    if (codeBlocks.length) {
+      loadLib('hljs').then(() => codeBlocks.forEach(block => hljs.highlightElement(block))).catch(() => {});
     }
     addCodeCopyButtons(contentEl);
     window.scrollTo(0, 0);
@@ -4873,7 +4945,18 @@ function fmtDatetime(dtStr) {
   // ─── Boot ────────────────────────────────────────────────
   async function boot() {
     try {
-      const configResp = await fetchContent('config.yml');
+      // Start everything that does not depend on config.yml at once: on a slow
+      // connection each round trip costs more than the bytes. Only the theme
+      // (its path is in config.yml) and the page itself wait.
+      // config.yml is requested first: on HTTP/1.1 (six connections) the icons
+      // would otherwise queue in front of it.
+      const configRespPromise = fetchContent('config.yml');
+      const navTextPromise = fetchContent('nav.yml')
+        .then(r => r.ok ? r.text() : null)
+        .catch(() => null);
+      CORE_ICONS.forEach(name => loadIcon(name));
+
+      const configResp = await configRespPromise;
       if (!configResp.ok) throw new Error('config.yml not found');
       config = jsyaml.load(await configResp.text()) || {};
 
@@ -4941,9 +5024,9 @@ function fmtDatetime(dtStr) {
 
       // nav.yml — phase 2 expects `sections:` + `pages:` blocks; phase 1 flat
       // list is accepted for backwards compatibility.
-      const navResp = await fetchContent('nav.yml');
-      if (navResp.ok) {
-        const parsed = jsyaml.load(await navResp.text()) || {};
+      const navText = await navTextPromise;
+      if (navText !== null) {
+        const parsed = jsyaml.load(navText) || {};
         if (Array.isArray(parsed)) {
           navData = parsed;
           navSections = [];
@@ -4955,26 +5038,6 @@ function fmtDatetime(dtStr) {
         renderNav();
       }
       const routeFromPath = initBasePath();
-
-      if (config.search !== false) {
-        try {
-          const searchResp = await fetchContent('search.json');
-          if (searchResp.ok) {
-            searchIndex = await searchResp.json();
-            fuseInstance = new Fuse(searchIndex, {
-              keys: [
-                { name: 'title', weight: 3 },
-                { name: 'keywords', weight: 2 },
-                { name: 'description', weight: 1.5 },
-                { name: 'body', weight: 1 }
-              ],
-              threshold: 0.35,
-              ignoreLocation: true,
-              includeMatches: true
-            });
-          }
-        } catch (e) { /* search index optional */ }
-      }
 
       // Initial category application: load font if needed, render dropdown
       if (categoriesUse) {
@@ -4991,6 +5054,10 @@ function fmtDatetime(dtStr) {
       // paint, and so nav/search data is already loaded for the no-worker
       // refresh path.
       initUpdateChecks();
+
+      // Search data last: nothing on screen needs it, and the first search
+      // (or a post list) waits for it if it is not there yet.
+      loadSearchIndex();
     } catch (err) {
       document.getElementById('app').innerHTML = `<div style="max-width:600px;margin:4rem auto;padding:2rem;text-align:center;font-family:system-ui;">
         <h1 style="color:#EF4444;font-size:1.5rem;">MD-CMS Error</h1>

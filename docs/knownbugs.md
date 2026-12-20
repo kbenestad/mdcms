@@ -48,7 +48,7 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 **Root cause:** `fetch_deps()` in `mdcms.py` references three names — `CDN_DEPS`, `_fetch_bunny_fonts()`, and `_patch_index_html()` — that are used but never defined anywhere in the module. They appear to have been dropped (or never landed) when the command was added.
 
-**Fix (not yet done):** Reintroduce a `CDN_DEPS` list mapping each CDN URL in `app/index.html` (js-yaml, marked, fuse.js, papaparse, highlight.js + its two stylesheets) to a local `assets/required/vendors/` path, plus `_fetch_bunny_fonts()` (download Bunny Font CSS + font files referenced by `theme.yml`) and `_patch_index_html()` (rewrite the CDN `<script>`/`<link>` URLs and injected Bunny `@font-face` URLs to the local copies). Until then, offline bundling must be done by hand.
+**Fix (not yet done):** Reintroduce a `CDN_DEPS` list mapping each CDN URL in `app/index.html` (js-yaml, marked, highlight.js's two stylesheets, plus the on-demand libraries in the renderer's `LAZY_LIBS` table: highlight.js, fuse.js, papaparse) to a local `assets/required/vendors/` path, plus `_fetch_bunny_fonts()` (download Bunny Font CSS + font files referenced by `theme.yml`) and `_patch_index_html()` (rewrite the CDN `<script>`/`<link>` URLs and injected Bunny `@font-face` URLs to the local copies). Until then, offline bundling must be done by hand.
 
 ---
 
@@ -83,6 +83,16 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 ---
 
 ## Fixed in development (not yet released)
+
+### Callout icons were requested twice on every page load
+
+**Symptom:** On a site whose theme sets a callout `icon:` to a stock name (e.g. `info`), the browser fetched `assets/icons/info.svg`, `warning.svg`, `success.svg` and `error.svg` twice on each first load.
+
+**Root cause:** `boot()` in `app/index.html` builds its icon preload list from `CORE_ICONS` plus the theme's callout `icon:` overrides, so a name can appear twice. `loadIcon()` cached the finished SVG text, not the request, so two calls made before the first answer arrived each started a fetch.
+
+**Fix:** `loadIcon()` now keeps the request promise per file name in `iconRequests`, so concurrent callers share one fetch.
+
+---
 
 ### Last sidebar nav item hidden on mobile
 

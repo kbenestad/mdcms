@@ -1585,6 +1585,8 @@ _SCRIPT_SRC_RE = re.compile(r'<script src="(https://[^"]+)"></script>')
 _LINK_CSS_RE = re.compile(r'<link rel="stylesheet" href="(https://[^"]+)"([^>]*)>')
 _FONT_CSS_URL_RE = re.compile(r'url\((["\']?)(https?://[^)"\']+)\1\)')
 _CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+_LAZY_LIBS_RE = re.compile(r"const LAZY_LIBS = \{(.*?)\};", re.DOTALL)
+_LIBRARIES_MARKER = "<!-- Libraries (CDN) -->"
 
 
 def _bundle_escape_js_control_chars(text: str) -> str:
@@ -1728,7 +1730,21 @@ def _bundle_inline_vendor_deps(html: str, warnings: list) -> str:
         except Exception as e:
             warnings.append(f"bundle: failed to download {url}: {e}")
             return m.group(0)
-    return _LINK_CSS_RE.sub(link_repl, html)
+    html = _LINK_CSS_RE.sub(link_repl, html)
+
+    # The renderer loads hljs, Fuse and Papa on demand from the URLs in its
+    # LAZY_LIBS table, and skips the request when the global already exists.
+    # An offline bundle has no network, so inline all of them up front.
+    m = _LAZY_LIBS_RE.search(html)
+    if m:
+        inlined = []
+        for url in re.findall(r"'(https://[^']+)'", m.group(1)):
+            try:
+                inlined.append(f"<script>{_bundle_escape_js_control_chars(_http_get(url).decode('utf-8'))}</script>\n")
+            except Exception as e:
+                warnings.append(f"bundle: failed to download {url}: {e}")
+        html = html.replace(_LIBRARIES_MARKER, _LIBRARIES_MARKER + "\n" + "".join(inlined).rstrip("\n"), 1)
+    return html
 
 
 def generate_bundle(site_path: Path, cfg: dict, output: Path, offline: bool) -> list:

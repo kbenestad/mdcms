@@ -319,9 +319,14 @@ Fenced `mdcms` blocks with `callout-info`, `callout-warning`, `callout-success`,
 Fenced `mdcms` block with `toc`. Renders a section-grouped list of all visible, non-draft pages in the active category, excluding the TOC page itself. Groups by nav section.
 
 ### Table tag
-Fenced `mdcms` block with `table`. Renders CSV (`source:` path, or the block body) with filter, sort, pages, Enlarge (full-width) and Maximise (overlay), and a tap-a-row detail overlay on phones (≤ 600 px). Parsed with PapaParse (CDN `<script>` in `<head>`, so `mdcms bundle --offline` inlines it; add it to `CDN_DEPS` when `fetch-deps` is fixed). `renderTableTag()` / `buildTable()` in `index.html`. Keys are documented in `docs/reference-pages.md`.
+Fenced `mdcms` block with `table`. Renders CSV (`source:` path, or the block body) with filter, sort, pages, Enlarge (full-width) and Maximise (overlay), and a tap-a-row detail overlay on phones (≤ 600 px). Parsed with PapaParse, loaded on demand (see *On-demand libraries* below). `renderTableTag()` / `buildTable()` in `index.html`. Keys are documented in `docs/reference-pages.md`.
 
 All reader-facing control text (table, post-list and section pagination) goes through `uiLabel(key, vars)`, which reads `ui-labels:` from `config.yml` (string or per-category map) and falls back to `DEFAULT_UI_LABELS`. Add new control text there, never as a hard-coded English string.
+
+### On-demand libraries and boot order
+Only js-yaml and marked are `<script>` tags in `<head>`. highlight.js, fuse.js and PapaParse load on first need through `loadLib(name)` and the `LAZY_LIBS` table (key = the global the library defines; an existing global means no request). `mdcms bundle --offline` finds `LAZY_LIBS` with `_LAZY_LIBS_RE` and inlines each URL after the `<!-- Libraries (CDN) -->` marker (`_bundle_inline_vendor_deps()`). A new on-demand library goes into `LAZY_LIBS` only — the bundle picks it up.
+
+`boot()` requests `config.yml`, `nav.yml` and the `CORE_ICONS` at once, then the theme, then the page. `search.json` is not on that path: `loadSearchIndex()` starts it after first paint, and the first search (`ensureFuse()`), a post-list tag and `rewarmHttpCache()` wait for it. Do not put a fetch back on the first-paint path without measuring it on a throttled connection (slow 4G: each sequential round trip cost ~160 ms; the old chain made first paint 2.7 s instead of 1.4 s on velox-docs).
 
 ### Theme system (`theme.yml`)
 Presentational config separate from `config.yml`. Controls the colour palette, fonts, and layout. `index.html` loads it at runtime.

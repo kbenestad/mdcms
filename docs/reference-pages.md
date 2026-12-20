@@ -304,7 +304,7 @@ items:
 
 ### Tables from CSV — `table`
 
-Shows CSV data as a table. The reader can filter, sort and page through the rows. The CSV comes from a file (`source:`) or from the block body. The renderer parses it with [PapaParse](https://www.papaparse.com/), loaded from jsDelivr like the other renderer libraries.
+Shows CSV data as a table. The reader can filter, sort and page through the rows. The CSV comes from a file (`source:`) or from the block body. The renderer parses it with [PapaParse](https://www.papaparse.com/). It loads PapaParse from jsDelivr the first time a page has a table, so pages without tables do not download it.
 
 ````markdown
 ```mdcms table
