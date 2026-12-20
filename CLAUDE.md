@@ -321,7 +321,7 @@ Fenced `mdcms` block with `toc`. Renders a section-grouped list of all visible, 
 ### Table tag
 Fenced `mdcms` block with `table`. Renders CSV (`source:` path, or the block body) with filter, sort, pages, Enlarge (full-width) and Maximise (overlay), and a tap-a-row detail overlay on phones (≤ 600 px). Parsed with PapaParse, loaded on demand (see *On-demand libraries* below). `renderTableTag()` / `buildTable()` in `index.html`. Keys are documented in `docs/reference-pages.md`.
 
-All reader-facing control text (table, post-list and section pagination) goes through `uiLabel(key, vars)`, which reads `ui-labels:` from `config.yml` (string or per-category map) and falls back to `DEFAULT_UI_LABELS`. Add new control text there, never as a hard-coded English string.
+All reader-facing control text (search box, table, post-list and section pagination) goes through `uiLabel(key, vars)`, which reads `ui-labels:` from `config.yml` (string or per-category map) and falls back to `DEFAULT_UI_LABELS`. Add new control text there, never as a hard-coded English string.
 
 ### On-demand libraries and boot order
 Only js-yaml and marked are `<script>` tags in `<head>`. highlight.js, fuse.js and PapaParse load on first need through `loadLib(name)` and the `LAZY_LIBS` table (key = the global the library defines; an existing global means no request). `mdcms bundle --offline` finds `LAZY_LIBS` with `_LAZY_LIBS_RE` and inlines each URL after the `<!-- Libraries (CDN) -->` marker (`_bundle_inline_vendor_deps()`). A new on-demand library goes into `LAZY_LIBS` only — the bundle picks it up.

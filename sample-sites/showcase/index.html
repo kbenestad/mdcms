@@ -3240,8 +3240,8 @@ function fmtDatetime(dtStr) {
   }
 
   // ─── UI labels (config.yml `ui-labels:`) ──────────────────
-  // Every reader-facing control label (table controls, post-list and section
-  // pagination). Each key takes a plain string or a per-category map, the same
+  // Every reader-facing control label (search box, table controls, post-list
+  // and section pagination). Each key takes a plain string or a per-category map, the same
   // shape as offline-message. {name} placeholders are filled in by uiLabel().
   const DEFAULT_UI_LABELS = {
     'previous': 'Previous',
@@ -3261,7 +3261,9 @@ function fmtDatetime(dtStr) {
     'shrink': 'Shrink',
     'maximise': 'Maximise',
     'close': 'Close',
-    'download': 'Download CSV'
+    'download': 'Download CSV',
+    'search': 'Search...',
+    'search-no-results': 'No results found'
   };
 
   function uiLabel(key, vars) {
@@ -4169,7 +4171,7 @@ function fmtDatetime(dtStr) {
     const container = el('div', { className: 'search-container' });
     const wrapper = el('div', { className: 'search-wrapper' });
     const icon = iconEl('search', 'search-icon');
-    const input = el('input', { className: 'search-box', type: 'text', placeholder: 'Search...' });
+    const input = el('input', { className: 'search-box', type: 'text', placeholder: uiLabel('search') });
     const results = el('div', { className: 'search-results' });
     wrapper.appendChild(icon);
     wrapper.appendChild(input);
@@ -4214,7 +4216,7 @@ function fmtDatetime(dtStr) {
     dropdown.appendChild(trigger);
 
     const panel = el('div', { className: 'category-panel' });
-    const searchInput = el('input', { className: 'category-search', type: 'text', placeholder: 'Search...' });
+    const searchInput = el('input', { className: 'category-search', type: 'text', placeholder: uiLabel('search') });
     const options = el('div', { className: 'category-options', id: 'categoryOptions' });
     panel.appendChild(searchInput);
     panel.appendChild(options);
@@ -4355,7 +4357,9 @@ function fmtDatetime(dtStr) {
     }
     results = results.slice(0, 8);
     if (!results.length) {
-      resultsEl.innerHTML = '<div class="search-result-item"><span class="search-result-title">No results found</span></div>';
+      const none = el('div', { className: 'search-result-item' });
+      none.appendChild(el('span', { className: 'search-result-title', textContent: uiLabel('search-no-results') }));
+      resultsEl.appendChild(none);
       resultsEl.classList.add('active');
       return;
     }

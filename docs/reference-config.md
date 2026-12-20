@@ -122,7 +122,7 @@ pagenotfoundmessage: "Page not found."   # Message shown when a page cannot be l
 
 ### Control labels (`ui-labels`)
 
-Text on reader-facing controls: the table block, post-list pagination and section pagination. Each key takes a string or a per-category map (the same shape as `offline-message`). A key you leave out keeps its English default. `{name}` placeholders are filled in by the renderer.
+Text on reader-facing controls: the search box, the table block, post-list pagination and section pagination. Each key takes a string or a per-category map (the same shape as `offline-message`). A key you leave out keeps its English default. `{name}` placeholders are filled in by the renderer.
 
 ```yaml
 ui-labels:
@@ -144,6 +144,8 @@ ui-labels:
   maximise: "Maximise"
   close: "Close"
   download: "Download CSV"
+  search: "Search..."                  # search box and category search
+  search-no-results: "No results found"
 ```
 
 Per category:
