@@ -1903,6 +1903,11 @@ body.scanlines-active::after {
     return !ct.startsWith('text/html');
   }
 
+  function pageHasTranslation(file, code) {
+    const page = navData.find(p => p.file === file);
+    return !!(page && (page.translations || []).includes(code));
+  }
+
   async function fetchPageFile(conceptualFile) {
     // conceptualFile like "pages/foo.md". Returns { ok, text, resolvedFile } or { ok: false }.
     if (!categoriesUse) {
@@ -1919,6 +1924,9 @@ body.scanlines-active::after {
       // On the default category: serve base; also try an explicitly-coded default variant.
       tries.push(conceptualFile);
       if (defaultCategoryCode) tries.push(`${base}.${defaultCategoryCode}.md`);
+    } else if (pageHasTranslation(conceptualFile, activeCategory)) {
+      // No variant file, but the base file translates its recipe blocks.
+      tries.push(conceptualFile);
     } else {
       // Non-default category: always try its variant first.
       tries.push(`${base}.${activeCategory}.md`);
@@ -2006,6 +2014,12 @@ body.scanlines-active::after {
     return page.title;
   }
 
+  // A page "has" a category when it has a variant file for it, or when its
+  // base file translates its recipe blocks into it (nav.yml `translations:`).
+  function pageHasCategory(page, code) {
+    return (page.variants || []).includes(code) || (page.translations || []).includes(code);
+  }
+
   function pageShouldDisplay(page) {
     // Nav filter. Returns true if the page should appear in nav for the nav-basis category.
     //   - Non-category sites: always show
@@ -2023,8 +2037,7 @@ body.scanlines-active::after {
     if (page.file === defaultPage()) return true;
     if (page.uncategorized) return true;
     const navCode = navBasisCode(page);
-    const variants = page.variants || [];
-    if (variants.includes(navCode)) return true;
+    if (pageHasCategory(page, navCode)) return true;
     const cat = categoriesByCode[navCode];
     return !!(cat && (cat.notfoundmessage || cat.visibilityifnocontent === 'visible'));
   }
@@ -4390,7 +4403,7 @@ function fmtDatetime(dtStr) {
     categoriesList.forEach(cat => {
       // A scoped category is only offered on the pages it covers.
       if (!inCategoryScope(page, cat.code)) return;
-      const hasVariant = !page || page.uncategorized || !(page.variants && page.variants.length) || page.variants.includes(cat.code);
+      const hasVariant = !page || page.uncategorized || !(page.variants && page.variants.length) || pageHasCategory(page, cat.code);
       const alwaysVisible = !!cat.notfoundmessage || cat.visibilityifnocontent === 'visible';
       if (hasVariant || alwaysVisible || cat.code === activeCategory) out.add(cat.code);
     });
@@ -4417,7 +4430,7 @@ function fmtDatetime(dtStr) {
         'data-code': cat.code
       });
       option.appendChild(document.createTextNode(primary));
-      const hasVariant = !page || page.uncategorized || !(page.variants && page.variants.length) || page.variants.includes(cat.code);
+      const hasVariant = !page || page.uncategorized || !(page.variants && page.variants.length) || pageHasCategory(page, cat.code);
       if (!hasVariant && cat.notfoundmessage) {
         option.appendChild(el('span', { className: 'secondary', textContent: cat.notfoundmessage }));
       } else if (secondary) {
@@ -4894,7 +4907,7 @@ function fmtDatetime(dtStr) {
         const pageEntry = navData.find(p => p.file === file);
         const hasVariant = !pageEntry || pageEntry.uncategorized
           || !(pageEntry.variants && pageEntry.variants.length)
-          || pageEntry.variants.includes(activeCategory);
+          || pageHasCategory(pageEntry, activeCategory);
         if (!hasVariant) {
           setActiveCategory(defaultCategoryCode, { history: historyMode });
           return;

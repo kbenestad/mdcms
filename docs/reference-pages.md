@@ -413,7 +413,7 @@ name;quantity;unit singular;unit plural
 - The ingredient line itself is the text for `default-category` and for every category that has no translation line.
 - The code must be declared in `config.yml`. Otherwise the line is read as a new ingredient.
 
-**When translation lines are used.** They apply only when the page is shown in a category without its own variant file. That happens when the category has `notfoundmessage` set: the reader stays in their category and sees the default page. A category without `notfoundmessage` switches back to `default-category` instead, and a page variant (`pancakes.nb.md`) has its own `recipe` block, so the translation lines are not read in those cases.
+**When translation lines are used.** A reader in category `nb` sees the `nb:` lines whenever they exist. Other categories see the ingredient line. `mdcms build` lists the codes a page translates under `translations:` in `nav.yml`. On such a page, a reader in `nb` stays in `nb`: the page shows in the `nb` nav and the base file is loaded, without `notfoundmessage` and without a `.nb.md` file. Only the recipe block is translated; the rest of the page stays in the base language. If the page has a variant file (`soup.nb.md`), the variant is shown and its own block is used. Run `mdcms build` after you add a translation line.
 
 **Labels.** "This serves {n} people" and "Ingredients" come from the `recipe-serves` and `recipe-ingredients` keys of `ui-labels:` in `config.yml`. Give per-category text there. The `{n}` placeholder lets each language put the number where its grammar wants it.
 

@@ -465,6 +465,23 @@ def identify_variant(rel: str, known_codes: set, dates_enabled: bool = False) ->
     return stem, None
 
 
+_RECIPE_BLOCK_RE = re.compile(
+    r"^```mdcms(?:[ \t]+recipe[ \t]*\n|[ \t]*\n[ \t]*recipe[ \t]*\n)(.*?)^```", re.M | re.S)
+_TRANSLATION_LINE_RE = re.compile(r"^[ \t]*([A-Za-z0-9-]+)[ \t]*:", re.M)
+
+
+def recipe_translation_codes(body: str, known_codes: set) -> list:
+    """Category codes that a page's `recipe` blocks translate (`nb: Mel;gram`).
+
+    The renderer keeps a reader in such a category on this page and shows the
+    base file, instead of switching to default-category for want of a variant.
+    """
+    codes = set()
+    for block in _RECIPE_BLOCK_RE.findall(body):
+        codes.update(c for c in _TRANSLATION_LINE_RE.findall(block) if c in known_codes)
+    return sorted(codes)
+
+
 def scan_and_categorize(
     directory: Path, site_root: Path, known_codes: set, dates_enabled: bool = False
 ) -> list:
@@ -501,6 +518,7 @@ def scan_and_categorize(
                 "keywords": meta.get("keywords", ""),
                 "description": meta.get("description", ""),
                 "body": body[:5000],
+                "translations": recipe_translation_codes(body, known_codes) if code is None else [],
             })
     return records
 
@@ -647,6 +665,10 @@ def build_page_nav(
             if has_uncategorized:
                 entry["uncategorized"] = True
             entry["variants"] = sorted(covered.keys())
+            base_record = variants.get(None) or {}
+            translations = [c for c in base_record.get("translations", []) if c not in covered]
+            if translations:
+                entry["translations"] = translations
             entry["titles"] = covered
         out.append(entry)
     out.sort(key=lambda p: (p["sort"], p["file"]))
@@ -704,6 +726,8 @@ def generate_nav_yml(
                 lines.append("    uncategorized: true")
             if categories_use and p.get("variants"):
                 lines.append(f"    variants: [{', '.join(_emit_code(v) for v in p['variants'])}]")
+            if categories_use and p.get("translations"):
+                lines.append(f"    translations: [{', '.join(_emit_code(v) for v in p['translations'])}]")
             if categories_use and p.get("titles"):
                 lines.append("    titles:")
                 for code, title in p["titles"].items():

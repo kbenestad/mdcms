@@ -131,6 +131,12 @@ pages:
 
     sort: 100                 # Nav ordering within its section (lower = higher).
                               # Taken from frontmatter sort: on each build.
+
+    translations: [nb]        # Categories only. Category codes that the page's recipe
+                              # blocks translate (`nb: ...` lines), where the page has no
+                              # variant file for that code. A reader in such a category
+                              # stays in it on this page and sees the base file.
+                              # Written by build — do not change.
 ```
 
 **Note:** Pages are sorted within their section by `sort`, then alphabetically by filename as a tiebreaker. Draft pages (frontmatter `draft: true`) are excluded entirely from `nav.yml` and `search.json`.
