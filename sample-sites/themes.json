@@ -1356,6 +1356,18 @@
     "label": "teal · tinted"
   },
   {
+    "family": "Teletext",
+    "file": "teletext-index.yaml",
+    "path": "themes/Teletext/teletext-index.yaml",
+    "label": "teletext · index"
+  },
+  {
+    "family": "Teletext",
+    "file": "teletext-newsflash.yaml",
+    "path": "themes/Teletext/teletext-newsflash.yaml",
+    "label": "teletext · newsflash"
+  },
+  {
     "family": "Time of day",
     "file": "tod-dawn.yaml",
     "path": "themes/Time of day/tod-dawn.yaml",

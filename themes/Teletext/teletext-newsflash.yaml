@@ -1,0 +1,100 @@
+# mdcms theme v0.6.0
+# mdcms theme — teletext · newsflash
+# A late-night news page on 1980s teletext: red band, cyan headlines, green links, on black. Eight colours, 40 columns.
+
+# ──────────────────────────────────
+# Colours
+# Only the eight teletext colours: black, red, green, yellow, blue,
+# magenta, cyan, white. No greys, no tints.
+# ──────────────────────────────────
+palette:
+  light:
+    primary: "#0000FF"
+    surface: "#FF0000"
+    page: "#FFFFFF"
+    ink: "#000000"
+    ink-muted: "#0000FF"
+    on-surface: "#000000"
+    on-surface-active: "#FFFFFF"
+    on-surface-title: "#000000"
+    on-surface-heading: "#000000"
+    on-surface-note: "#000000"
+    on-surface-icon: "#000000"
+    divider: "#FF0000"
+    heading: "#FF0000"
+  dark:
+    primary: "#00FF00"
+    surface: "#FF0000"
+    page: "#000000"
+    ink: "#FFFFFF"
+    ink-muted: "#00FFFF"
+    on-surface: "#000000"
+    on-surface-active: "#FFFFFF"
+    on-surface-title: "#000000"
+    on-surface-heading: "#000000"
+    on-surface-note: "#000000"
+    on-surface-icon: "#000000"
+    divider: "#FF0000"
+    heading: "#00FFFF"
+
+
+# ──────────────────────────────────
+# Semantic colours
+# colours-semantic applies to both modes.
+# colours-semantic-dark overrides for dark mode only.
+# ──────────────────────────────────
+colours-semantic:
+  info: "#0000FF"
+  warning: "#FF00FF"
+  success: "#0000FF"
+  error: "#FF0000"
+
+colours-semantic-dark:
+  info: "#00FFFF"
+  warning: "#FFFF00"
+  success: "#00FF00"
+  error: "#FF0000"
+
+# ──────────────────────────────────
+# Callout defaults
+# primary-colour matches colours-semantic (light mode).
+# ──────────────────────────────────
+callouts:
+  info:
+    icon: info
+    primary-colour: "#0000FF"
+    background-colour: "#0000FF"
+  warning:
+    icon: warning
+    primary-colour: "#FF00FF"
+    background-colour: "#FF00FF"
+  success:
+    icon: success
+    primary-colour: "#0000FF"
+    background-colour: "#0000FF"
+  error:
+    icon: error
+    primary-colour: "#FF0000"
+    background-colour: "#FF0000"
+
+# ──────────────────────────────────
+# Typography
+# Format: "provider:Font Name:weight"  (provider: bunny | google)
+# VT323 for text and Bitcount Grid Double for headings: block-pixel shapes like the teletext character set.
+# ──────────────────────────────────
+font-body: "bunny:VT323:400"
+font-heading: "bunny:Bitcount Grid Double:400"
+font-size: 1.30        # unitless multiplier (1.0 = 16px base)
+line-height: 1.45      # unitless multiplier
+
+# ──────────────────────────────────
+# Layout
+# A narrow text column: a teletext page was 40 characters wide.
+# ──────────────────────────────────
+main-width: 40em
+nav-width: 16em
+
+# ──────────────────────────────────
+# Effects
+# ──────────────────────────────────
+scanlines: yes
