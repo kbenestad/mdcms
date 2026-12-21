@@ -102,6 +102,12 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
+_Nothing yet._
+
+---
+
+## Fixed in v0.18.0
+
 ### Italic and bold text used faked faces with Bunny Fonts
 
 **Symptom:** On any site whose theme uses a Bunny font, `*emphasis*` rendered as the upright face slanted by the browser, and `**strong**` as the regular face smeared wider, unless the heading font happened to be the same family at 700. Most visible on `modern-philosophy` (500+ italic titles and terms) and `wandering-algorithm` (a novel): the slanted roman has none of the real italic's letterforms. Also no `font-display`, so text stayed invisible for up to 3 s on a slow connection while the font loaded.
