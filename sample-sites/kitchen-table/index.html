@@ -2359,7 +2359,18 @@ body.scanlines-active::after {
     if (bunnyFonts.length) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = `https://fonts.bunny.net/css?family=${bunnyFonts.map(f => `${f.name.replace(/ /g, '+')}:${f.weight}`).join('|')}`;
+      // Each family gets its weight and 700 (the weight of <strong>), each
+      // upright and italic, so *emphasis* and **strong** use real faces, not
+      // faked ones. Bunny skips styles a family lacks, and a browser only
+      // downloads a face when the page uses it. Keep in step with
+      // bunny_fonts_url() in mdcms.py (offline bundles).
+      const families = new Map();
+      bunnyFonts.forEach(f => {
+        const styles = families.get(f.name) || new Set();
+        [f.weight, '700'].forEach(w => styles.add(w).add(w + 'i'));
+        families.set(f.name, styles);
+      });
+      link.href = `https://fonts.bunny.net/css?family=${[...families].map(([name, styles]) => `${name.replace(/ /g, '+')}:${[...styles].join(',')}`).join('|')}&display=swap`;
       document.head.appendChild(link);
     }
     if (googleFonts.length) {

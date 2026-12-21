@@ -1715,6 +1715,21 @@ def _bundle_parse_font_spec(spec: "str | None") -> "dict | None":
     return {"provider": "bunny", "name": parts[0].strip(), "weight": "400"}
 
 
+def bunny_fonts_url(fonts: list) -> str:
+    """Bunny Fonts CSS URL for font specs: each family's weight and 700, each
+    upright and italic, so emphasis and bold use real faces. Mirrors
+    loadFonts() in app/index.html."""
+    families: dict = {}
+    for f in fonts:
+        styles = families.setdefault(f["name"], [])
+        for w in (f["weight"], "700"):
+            for s in (w, w + "i"):
+                if s not in styles:
+                    styles.append(s)
+    family = "|".join(f"{name.replace(' ', '+')}:{','.join(styles)}" for name, styles in families.items())
+    return f"https://fonts.bunny.net/css?family={family}&display=swap"
+
+
 def _bundle_inline_webfont_css(css_text: str, warnings: list) -> str:
     def repl(m):
         font_url = m.group(2)
@@ -1741,8 +1756,7 @@ def _bundle_offline_webfont_style(cfg: dict, theme_data: dict, warnings: list) -
 
     css_blocks = []
     if bunny_fonts:
-        family = "|".join(f"{f['name'].replace(' ', '+')}:{f['weight']}" for f in bunny_fonts)
-        url = f"https://fonts.bunny.net/css?family={family}"
+        url = bunny_fonts_url(bunny_fonts)
         try:
             css_blocks.append(_bundle_inline_webfont_css(_http_get(url).decode("utf-8"), warnings))
         except Exception as e:

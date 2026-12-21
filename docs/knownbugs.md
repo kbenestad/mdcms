@@ -102,7 +102,13 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
-_Nothing yet._
+### Italic and bold text used faked faces with Bunny Fonts
+
+**Symptom:** On any site whose theme uses a Bunny font, `*emphasis*` rendered as the upright face slanted by the browser, and `**strong**` as the regular face smeared wider, unless the heading font happened to be the same family at 700. Most visible on `modern-philosophy` (500+ italic titles and terms) and `wandering-algorithm` (a novel): the slanted roman has none of the real italic's letterforms. Also no `font-display`, so text stayed invisible for up to 3 s on a slow connection while the font loaded.
+
+**Root cause:** `loadFonts()` in `app/index.html` asked Bunny for exactly one weight per font (`Family:400`) and no italic. `_bundle_offline_webfont_style()` in `mdcms.py` built the same URL for `mdcms bundle --offline`. The theme format has room for only one weight per font, so a theme could not ask for more.
+
+**Fix:** `loadFonts()` now requests, per family, the theme's weight and 700, each upright and italic (`Source+Serif+4:400,400i,700,700i`), merges body and heading when they share a family, and adds `&display=swap`. `bunny_fonts_url()` in `mdcms.py` builds the same URL for the offline bundle. Bunny skips styles a family lacks, and a browser downloads a face only when the page uses it, so pages without italics fetch nothing extra. An offline bundle does inline every face, so it grows. Regression test: `test_bunny_fonts_url_requests_italic_and_bold_faces`.
 
 ---
 

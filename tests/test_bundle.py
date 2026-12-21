@@ -33,3 +33,17 @@ def test_offline_bundle_inlines_on_demand_libraries(site, tmp_path, monkeypatch)
         assert url in fetched
         assert f"<script>/*lib {url}*/</script>" in html
     assert not [w for w in warnings if "failed to download" in w]
+
+
+def test_bunny_fonts_url_requests_italic_and_bold_faces():
+    # Regression: only the theme's one weight was requested, so *emphasis*
+    # was a slanted roman and **strong** a smeared regular (faux styles).
+    url = mdcms.bunny_fonts_url([
+        {"name": "Source Serif 4", "weight": "400"},
+        {"name": "Source Serif 4", "weight": "700"},
+        {"name": "Playfair Display", "weight": "700"},
+    ])
+    assert url == (
+        "https://fonts.bunny.net/css?family="
+        "Source+Serif+4:400,400i,700,700i|Playfair+Display:700,700i&display=swap"
+    )
