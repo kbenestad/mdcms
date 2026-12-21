@@ -2,6 +2,7 @@
   "mdcms": "0.6.0",
   "files": [
     "404.html",
+    "assets/data/benchmarks.csv",
     "assets/icons/arrow_drop_down.svg",
     "assets/icons/arrow_right.svg",
     "assets/icons/dark_mode.svg",
@@ -28,6 +29,7 @@
     "pages/api-hooks.md",
     "pages/api-router.md",
     "pages/api-server.md",
+    "pages/benchmarks.md",
     "pages/components.md",
     "pages/configuration.md",
     "pages/data-fetching.md",

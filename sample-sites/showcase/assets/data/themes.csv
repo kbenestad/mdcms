@@ -1,0 +1,252 @@
+Theme,Family,File,Primary (light),Primary (dark),Body font,Heading font,Font size
+a11y · aaa contrast,Accessibility-first,`a11y-aaa.yaml`,#0033A0,#FFD700,Atkinson Hyperlegible,Atkinson Hyperlegible,1.05
+a11y · calm,Accessibility-first,`a11y-calm.yaml`,#5A7058,#A8B5A2,Atkinson Hyperlegible,Atkinson Hyperlegible,1.0
+a11y · readable,Accessibility-first,`a11y-readable.yaml`,#2A5C8F,#79A5D8,Atkinson Hyperlegible,Atkinson Hyperlegible,1.05
+british airways · bold,Airliner,`air-ba-bold.yaml`,#EB2226,#FF4348,IBM Plex Sans,IBM Plex Sans,1.0
+british airways · muted,Airliner,`air-ba-muted.yaml`,#2A4E8A,#88A8D8,IBM Plex Sans,IBM Plex Sans,1.0
+emirates · bold,Airliner,`air-emirates-bold.yaml`,#D71921,#F5B431,IBM Plex Sans,IBM Plex Sans,1.0
+emirates · muted,Airliner,`air-emirates-muted.yaml`,#8F2A30,#D88060,IBM Plex Sans,IBM Plex Sans,1.0
+etihad · bold,Airliner,`air-etihad-bold.yaml`,#C28E5A,#D8A878,IBM Plex Sans,IBM Plex Sans,1.0
+etihad · muted,Airliner,`air-etihad-muted.yaml`,#8F6F4A,#D8B080,IBM Plex Sans,IBM Plex Sans,1.0
+icelandair · bold,Airliner,`air-icelandair-bold.yaml`,#E60023,#FF4060,IBM Plex Sans,IBM Plex Sans,1.0
+icelandair · muted,Airliner,`air-icelandair-muted.yaml`,#2A6BAA,#88B0DC,IBM Plex Sans,IBM Plex Sans,1.0
+ita airways · bold,Airliner,`air-ita-bold.yaml`,#0066CC,#4A9CEA,IBM Plex Sans,IBM Plex Sans,1.0
+ita airways · muted,Airliner,`air-ita-muted.yaml`,#3A6BAA,#88B5DC,IBM Plex Sans,IBM Plex Sans,1.0
+klm · bold,Airliner,`air-klm-bold.yaml`,#FF6900,#FF8030,IBM Plex Sans,IBM Plex Sans,1.0
+klm · muted,Airliner,`air-klm-muted.yaml`,#0F5E8F,#78B5DC,IBM Plex Sans,IBM Plex Sans,1.0
+lufthansa · bold,Airliner,`air-lufthansa-bold.yaml`,#FFAD00,#FFAD00,Inter,Inter,1.0
+lufthansa · muted,Airliner,`air-lufthansa-muted.yaml`,#1F3A6B,#D8A848,Inter,Inter,1.0
+norse atlantic · bold,Airliner,`air-norse-bold.yaml`,#1F6E94,#5BC2E7,IBM Plex Sans,IBM Plex Sans,1.0
+norse atlantic · muted,Airliner,`air-norse-muted.yaml`,#3A7FA5,#7EBED8,IBM Plex Sans,IBM Plex Sans,1.0
+qatar airways · bold,Airliner,`air-qatar-bold.yaml`,#5C0632,#A82054,IBM Plex Sans,IBM Plex Sans,1.0
+qatar airways · muted,Airliner,`air-qatar-muted.yaml`,#7A2A4A,#C26088,IBM Plex Sans,IBM Plex Sans,1.0
+sas · bold,Airliner,`air-sas-bold.yaml`,#003D7C,#7AA0D8,IBM Plex Sans,IBM Plex Sans,1.0
+sas · muted,Airliner,`air-sas-muted.yaml`,#3A6BAA,#94B5DC,IBM Plex Sans,IBM Plex Sans,1.0
+singapore · bold,Airliner,`air-singapore-bold.yaml`,#F5B431,#FFCD3A,IBM Plex Sans,IBM Plex Sans,1.0
+singapore · muted,Airliner,`air-singapore-muted.yaml`,#2A4E8A,#D8B848,IBM Plex Sans,IBM Plex Sans,1.0
+swiss · bold,Airliner,`air-swiss-bold.yaml`,#E60028,#E60028,Inter,Inter,1.0
+swiss · muted,Airliner,`air-swiss-muted.yaml`,#9C2030,#D85060,Inter,Inter,1.0
+thai airways · bold,Airliner,`air-thai-bold.yaml`,#D4B062,#E5BD6A,IBM Plex Sans,IBM Plex Sans,1.0
+thai airways · muted,Airliner,`air-thai-muted.yaml`,#6E4A8F,#B89AD8,IBM Plex Sans,IBM Plex Sans,1.0
+ups · bold,Airliner,`air-ups-bold.yaml`,#FFB500,#FFC940,IBM Plex Sans,IBM Plex Sans,1.0
+ups · muted,Airliner,`air-ups-muted.yaml`,#7C4A20,#D8A555,IBM Plex Sans,IBM Plex Sans,1.0
+festal · bold,Anglican,`lit-festal-bold.yaml`,#B58A1A,#E5C04A,Cormorant Garamond,Cormorant Garamond,1.05
+festal,Anglican,`lit-festal.yaml`,#B58A1A,#E5C04A,Cormorant Garamond,Cormorant Garamond,1.05
+ordinary · bold,Anglican,`lit-ordinary-bold.yaml`,#C9A23E,#E5C04A,Cormorant Garamond,Cormorant Garamond,1.05
+ordinary,Anglican,`lit-ordinary.yaml`,#14532D,#6FBE8F,Cormorant Garamond,Cormorant Garamond,1.05
+pentecost · bold,Anglican,`lit-pentecost-bold.yaml`,#C9A23E,#E5C04A,Cormorant Garamond,Cormorant Garamond,1.05
+pentecost,Anglican,`lit-pentecost.yaml`,#B91C1C,#F08080,Cormorant Garamond,Cormorant Garamond,1.05
+requiem · bold,Anglican,`lit-requiem-bold.yaml`,#9C9C9C,#C9C9C9,Cormorant Garamond,Cormorant Garamond,1.05
+requiem,Anglican,`lit-requiem.yaml`,#1A1A1A,#F4ECD8,Cormorant Garamond,Cormorant Garamond,1.05
+rose · bold,Anglican,`lit-rose-bold.yaml`,#C9A23E,#E5C04A,Cormorant Garamond,Cormorant Garamond,1.05
+rose,Anglican,`lit-rose.yaml`,#B85D75,#E5A6B5,Cormorant Garamond,Cormorant Garamond,1.05
+sarum · bold,Anglican,`lit-sarum-bold.yaml`,#C9A23E,#E5C04A,Cormorant Garamond,Cormorant Garamond,1.05
+sarum,Anglican,`lit-sarum.yaml`,#1B3666,#8FA8D8,Cormorant Garamond,Cormorant Garamond,1.05
+violet · bold,Anglican,`lit-violet-bold.yaml`,#C9A23E,#E5C04A,Cormorant Garamond,Cormorant Garamond,1.05
+violet,Anglican,`lit-violet.yaml`,#4D1F65,#C8A3D8,Cormorant Garamond,Cormorant Garamond,1.05
+blue · charcoal,Blue,`blue-charcoal.yaml`,#2563EB,#93C5FD,IBM Plex Sans,IBM Plex Sans,1.0
+blue · paper,Blue,`blue-paper.yaml`,#2563EB,#93C5FD,IBM Plex Sans,IBM Plex Sans,1.0
+blue · tinted,Blue,`blue-tinted.yaml`,#2563EB,#93C5FD,IBM Plex Sans,IBM Plex Sans,1.0
+brown · charcoal,Brown,`brown-charcoal.yaml`,#78350F,#E5B583,IBM Plex Sans,IBM Plex Sans,1.0
+brown · paper,Brown,`brown-paper.yaml`,#78350F,#E5B583,IBM Plex Sans,IBM Plex Sans,1.0
+brown · tinted,Brown,`brown-tinted.yaml`,#78350F,#E5B583,IBM Plex Sans,IBM Plex Sans,1.0
+amber · bold,CAP,`amber-bold.yaml`,#1A1814,#FFC85A,IBM Plex Sans,IBM Plex Sans,1.0
+amber · charcoal,CAP,`amber-charcoal.yaml`,#F9AD18,#FFB72E,IBM Plex Sans,IBM Plex Sans,1.0
+amber · mono,CAP,`amber-mono.yaml`,#F9AD18,#FFCB55,IBM Plex Sans,IBM Plex Sans,1.0
+amber · paper,CAP,`amber-paper.yaml`,#F9AD18,#FFC04A,IBM Plex Sans,IBM Plex Sans,1.0
+amber · sun,CAP,`amber-sun.yaml`,#F9AD18,#FFC85A,IBM Plex Sans,IBM Plex Sans,1.0
+indigo · bold,CAP,`indigo-bold.yaml`,#C9A23E,#E5C04A,IBM Plex Sans,IBM Plex Sans,1.0
+indigo · contrast,CAP,`indigo-contrast.yaml`,#29307D,#C4C8F2,IBM Plex Sans,IBM Plex Sans,1.0
+indigo dusk,CAP,`indigo-dusk.yaml`,#4F46E5,#A39BFF,Space Grotesk,Space Grotesk,1.0
+indigo · monochrome,CAP,`indigo-monochrome.yaml`,#29307D,#A5ABE6,IBM Plex Sans,IBM Plex Sans,1.0
+indigo · paper,CAP,`indigo-paper.yaml`,#29307D,#9AA0E8,IBM Plex Sans,IBM Plex Sans,1.0
+indigo · warm,CAP,`indigo-warm.yaml`,#29307D,#B4B9F0,IBM Plex Sans,IBM Plex Sans,1.0
+kids · crayon,Childrens,`kids-crayon.yaml`,#E63946,#FF8B6E,Nunito Sans,Nunito Sans,1.05
+kids · meadow,Childrens,`kids-meadow.yaml`,#4A8F3F,#88C870,Nunito Sans,Nunito Sans,1.05
+kids · storybook,Childrens,`kids-storybook.yaml`,#C25A3F,#FFA078,Nunito Sans,Newsreader,1.05
+coffee · cortado,Coffee shop,`coffee-cortado.yaml`,#6F3A1F,#D8945C,Newsreader,Newsreader,1.05
+coffee · espresso,Coffee shop,`coffee-espresso.yaml`,#3D1E0F,#C99060,Newsreader,Newsreader,1.05
+coffee · latte,Coffee shop,`coffee-latte.yaml`,#8B5A3C,#D8A878,Newsreader,Newsreader,1.05
+catppuccin,Developer,`dev-catppuccin.yaml`,#1E66F5,#89B4FA,IBM Plex Sans,IBM Plex Sans,1.0
+dracula,Developer,`dev-dracula.yaml`,#BD93F9,#BD93F9,IBM Plex Sans,IBM Plex Sans,1.0
+gruvbox,Developer,`dev-gruvbox.yaml`,#076678,#83A598,IBM Plex Sans,IBM Plex Sans,1.0
+kgx · adwaita,Developer,`dev-kgx-adwaita.yaml`,#1E78E4,#51A1FF,Inter,Inter,1.0
+kgx · atkinson hyperlegible next,Developer,`dev-kgx-atkinson.yaml`,#1E78E4,#51A1FF,Atkinson Hyperlegible Next,Atkinson Hyperlegible Next,1.0
+kgx · google sans,Developer,`dev-kgx-googlesans.yaml`,#1E78E4,#51A1FF,Google Sans,Google Sans,1.0
+kgx · ibm plex,Developer,`dev-kgx-ibmplex.yaml`,#1E78E4,#51A1FF,IBM Plex Sans,IBM Plex Sans,1.0
+kgx · overpass,Developer,`dev-kgx-overpass.yaml`,#1E78E4,#51A1FF,Overpass,Overpass,1.0
+kgx · red hat,Developer,`dev-kgx-redhat.yaml`,#1E78E4,#51A1FF,Red Hat Display,Red Hat Display,1.0
+kgx · roboto,Developer,`dev-kgx-roboto.yaml`,#1E78E4,#51A1FF,Roboto,Roboto,1.0
+kgx · space,Developer,`dev-kgx-space.yaml`,#1E78E4,#51A1FF,Space Grotesk,Space Grotesk,1.0
+kgx · ubuntu,Developer,`dev-kgx-ubuntu.yaml`,#1E78E4,#51A1FF,Ubuntu,Ubuntu,1.0
+monokai,Developer,`dev-monokai.yaml`,#F92672,#F92672,IBM Plex Sans,IBM Plex Sans,1.0
+nord,Developer,`dev-nord.yaml`,#5E81AC,#88C0D0,IBM Plex Sans,IBM Plex Sans,1.0
+one dark,Developer,`dev-one-dark.yaml`,#4078F2,#61AFEF,IBM Plex Sans,IBM Plex Sans,1.0
+solarized,Developer,`dev-solarized.yaml`,#268BD2,#268BD2,IBM Plex Sans,IBM Plex Sans,1.0
+tokyo night,Developer,`dev-tokyo-night.yaml`,#34548A,#7AA2F7,IBM Plex Sans,IBM Plex Sans,1.0
+gov · civic,Government-Institutional,`gov-civic.yaml`,#112E51,#5A9AD8,Public Sans,Public Sans,1.0
+gov · eu,Government-Institutional,`gov-eu.yaml`,#003399,#FFCC00,Public Sans,Public Sans,1.0
+gov · uk,Government-Institutional,`gov-uk.yaml`,#1D70B8,#5694CA,Public Sans,Public Sans,1.0
+gray · mono,Gray,`gray-mono.yaml`,#000000,#FFFFFF,IBM Plex Sans,IBM Plex Sans,1.0
+gray · paper,Gray,`gray-paper.yaml`,#1F2937,#E5E7EB,IBM Plex Sans,IBM Plex Sans,1.0
+gray · tinted,Gray,`gray-tinted.yaml`,#1F2937,#E5E7EB,IBM Plex Sans,IBM Plex Sans,1.0
+green · charcoal,Green,`green-charcoal.yaml`,#16A34A,#86EFAC,IBM Plex Sans,IBM Plex Sans,1.0
+green · paper,Green,`green-paper.yaml`,#16A34A,#86EFAC,IBM Plex Sans,IBM Plex Sans,1.0
+green · tinted,Green,`green-tinted.yaml`,#16A34A,#86EFAC,IBM Plex Sans,IBM Plex Sans,1.0
+canada · bold,International flags,`canada-bold.yaml`,#FF0000,#FF4040,IBM Plex Sans,IBM Plex Sans,1.0
+canada · muted,International flags,`canada-muted.yaml`,#9C2030,#D85060,IBM Plex Sans,IBM Plex Sans,1.0
+china · bold,International flags,`china-bold.yaml`,#EE1C25,#FFCD00,IBM Plex Sans,IBM Plex Sans,1.0
+china · muted,International flags,`china-muted.yaml`,#9C2030,#D8A848,IBM Plex Sans,IBM Plex Sans,1.0
+ireland · bold,International flags,`ireland-bold.yaml`,#169B62,#FF883E,IBM Plex Sans,IBM Plex Sans,1.0
+ireland · muted,International flags,`ireland-muted.yaml`,#3F7A5A,#88B89C,IBM Plex Sans,IBM Plex Sans,1.0
+italy · bold,International flags,`italy-bold.yaml`,#CE2B37,#E84858,IBM Plex Sans,IBM Plex Sans,1.0
+italy · muted,International flags,`italy-muted.yaml`,#7A2A2F,#D8786E,IBM Plex Sans,IBM Plex Sans,1.0
+kenya · bold,International flags,`kenya-bold.yaml`,#BB0000,#E84040,IBM Plex Sans,IBM Plex Sans,1.0
+kenya · muted,International flags,`kenya-muted.yaml`,#7A2A2A,#D8786E,IBM Plex Sans,IBM Plex Sans,1.0
+the netherlands · bold,International flags,`netherlands-bold.yaml`,#AE1C28,#E5404E,IBM Plex Sans,IBM Plex Sans,1.0
+the netherlands · muted,International flags,`netherlands-muted.yaml`,#2F4F8F,#88A0D8,IBM Plex Sans,IBM Plex Sans,1.0
+south africa · bold,International flags,`south-africa-bold.yaml`,#007749,#FFB81C,IBM Plex Sans,IBM Plex Sans,1.0
+south africa · muted,International flags,`south-africa-muted.yaml`,#3F7A5A,#C9A55A,IBM Plex Sans,IBM Plex Sans,1.0
+south korea · bold,International flags,`south-korea-bold.yaml`,#CD2E3A,#E5404E,IBM Plex Sans,IBM Plex Sans,1.0
+south korea · muted,International flags,`south-korea-muted.yaml`,#3F5E8F,#88A0D8,IBM Plex Sans,IBM Plex Sans,1.0
+thailand · bold,International flags,`thailand-bold.yaml`,#A51931,#E84858,IBM Plex Sans,IBM Plex Sans,1.0
+thailand · muted,International flags,`thailand-muted.yaml`,#5E4A6E,#A88AC8,IBM Plex Sans,IBM Plex Sans,1.0
+ukraine · bold,International flags,`ukraine-bold.yaml`,#0057B7,#FFD700,IBM Plex Sans,IBM Plex Sans,1.0
+ukraine · muted,International flags,`ukraine-muted.yaml`,#2A6BAA,#D8C158,IBM Plex Sans,IBM Plex Sans,1.0
+lcd · marquee,LCD Signage,`lcd-marquee.yaml`,#B8860B,#FFD400,IBM Plex Mono,Bitcount Grid Double,1.05
+lcd · ticker,LCD Signage,`lcd-ticker.yaml`,#8A6D1B,#FFEB3B,Bitcount Grid Single,Bitcount Grid Double,1.15
+legal · bar,Legal-formal,`legal-bar.yaml`,#7A2030,#D85068,EB Garamond,EB Garamond,1.1
+legal · counsel,Legal-formal,`legal-counsel.yaml`,#5B0F1F,#C04A5A,EB Garamond,EB Garamond,1.1
+legal · court,Legal-formal,`legal-court.yaml`,#8B6F1E,#D8B048,Public Sans,EB Garamond,1.0
+medical · clinic · bold,Medical-Clinical,`med-clinic-bold.yaml`,#0E7C7B,#4ABABA,IBM Plex Sans,IBM Plex Sans,1.0
+medical · clinic,Medical-Clinical,`med-clinic.yaml`,#0E7C7B,#4ABABA,IBM Plex Sans,IBM Plex Sans,1.0
+medical · pharmacy · bold,Medical-Clinical,`med-pharmacy-bold.yaml`,#1A4E8A,#4A88D8,IBM Plex Sans,IBM Plex Sans,1.0
+medical · pharmacy,Medical-Clinical,`med-pharmacy.yaml`,#1A4E8A,#4A88D8,IBM Plex Sans,IBM Plex Sans,1.0
+medical · wellness · bold,Medical-Clinical,`med-wellness-bold.yaml`,#5A7A5A,#88B088,IBM Plex Sans,IBM Plex Sans,1.0
+medical · wellness,Medical-Clinical,`med-wellness.yaml`,#5A7A5A,#88B088,IBM Plex Sans,IBM Plex Sans,1.0
+mono · press,Modern,`mono-press.yaml`,#1F3A6B,#8AB0E8,Inter,Montserrat,1.0
+press · adwaita,Modern,`press-adwaita.yaml`,#1F3A6B,#8AB0E8,Inter,Inter,1.0
+press · atkinson hyperlegible next,Modern,`press-atkinson.yaml`,#1F3A6B,#8AB0E8,Atkinson Hyperlegible Next,Atkinson Hyperlegible Next,1.0
+press · google sans,Modern,`press-googlesans.yaml`,#1F3A6B,#8AB0E8,Google Sans,Google Sans,1.0
+press · ibm plex,Modern,`press-ibmplex.yaml`,#1F3A6B,#8AB0E8,IBM Plex Sans,IBM Plex Sans,1.0
+press · overpass,Modern,`press-overpass.yaml`,#1F3A6B,#8AB0E8,Overpass,Overpass,1.0
+press · red hat,Modern,`press-redhat.yaml`,#1F3A6B,#8AB0E8,Red Hat Display,Red Hat Display,1.0
+press · roboto,Modern,`press-roboto.yaml`,#1F3A6B,#8AB0E8,Roboto,Roboto,1.0
+press · space,Modern,`press-space.yaml`,#1F3A6B,#8AB0E8,Space Grotesk,Space Grotesk,1.0
+press · ubuntu,Modern,`press-ubuntu.yaml`,#1F3A6B,#8AB0E8,Ubuntu,Ubuntu,1.0
+sage,Modern,`sage.yaml`,#2F7A5A,#74D1A4,DM Sans,DM Sans,1.0
+sunset,Modern,`sunset.yaml`,#CC4A2E,#FF8A66,Manrope,Manrope,1.0
+broadsheet,Newspaper-inspired,`broadsheet.yaml`,#1F3A6B,#8AA8D9,Newsreader,Newsreader,1.05
+chronicle,Newspaper-inspired,`chronicle.yaml`,#7A2E3B,#E7A9B4,PT Serif,Playfair Display,1.05
+city,Newspaper-inspired,`city.yaml`,#0D7680,#7FC4DB,Public Sans,Fraunces,1.0
+folio,Newspaper-inspired,`folio.yaml`,#1A1A1A,#E5DCC3,Merriweather,Montserrat,1.0
+gazette,Newspaper-inspired,`gazette.yaml`,#1A1A1A,#E9DCC0,Lora,Montserrat,1.0
+gotham,Newspaper-inspired,`gotham.yaml`,#727272,#9A9A9A,Gelasio,Domine,1.0
+ledger,Newspaper-inspired,`ledger.yaml`,#1A1A1A,#F4D9CE,Source Sans 3,Instrument Serif,1.0
+manhattan,Newspaper-inspired,`manhattan.yaml`,#AE1917,#E58C8A,Work Sans,Zilla Slab,1.0
+tabloid,Newspaper-inspired,`tabloid.yaml`,#B3261E,#F1A18C,Source Serif 4,Montserrat,1.0
+åland · bold,Nordic flags,`aland-bold.yaml`,#D21034,#FFCD00,IBM Plex Sans,IBM Plex Sans,1.0
+åland · muted,Nordic flags,`aland-muted.yaml`,#2A5C8F,#D8B848,IBM Plex Sans,IBM Plex Sans,1.0
+denmark · bold,Nordic flags,`denmark-bold.yaml`,#C8102E,#C8102E,IBM Plex Sans,IBM Plex Sans,1.0
+denmark · muted,Nordic flags,`denmark-muted.yaml`,#9C2E3C,#D87A85,IBM Plex Sans,IBM Plex Sans,1.0
+faroe islands · bold,Nordic flags,`faroe-bold.yaml`,#ED2939,#ED2939,IBM Plex Sans,IBM Plex Sans,1.0
+faroe islands · muted,Nordic flags,`faroe-muted.yaml`,#2F6BAA,#7DA8D8,IBM Plex Sans,IBM Plex Sans,1.0
+finland · bold,Nordic flags,`finland-bold.yaml`,#003580,#7AA0D8,IBM Plex Sans,IBM Plex Sans,1.0
+finland · muted,Nordic flags,`finland-muted.yaml`,#3A6BAA,#94B5DC,IBM Plex Sans,IBM Plex Sans,1.0
+greenland · bold,Nordic flags,`greenland-bold.yaml`,#D00C33,#D00C33,IBM Plex Sans,IBM Plex Sans,1.0
+greenland · muted,Nordic flags,`greenland-muted.yaml`,#9C2030,#D85060,IBM Plex Sans,IBM Plex Sans,1.0
+iceland · bold,Nordic flags,`iceland-bold.yaml`,#DC1E35,#DC1E35,IBM Plex Sans,IBM Plex Sans,1.0
+iceland · muted,Nordic flags,`iceland-muted.yaml`,#02529C,#7DA4D8,IBM Plex Sans,IBM Plex Sans,1.0
+sweden · bold,Nordic flags,`sweden-bold.yaml`,#006AA7,#FECC00,IBM Plex Sans,IBM Plex Sans,1.0
+sweden · muted,Nordic flags,`sweden-muted.yaml`,#2A6DA0,#D8B848,IBM Plex Sans,IBM Plex Sans,1.0
+norge · banner,Norge - 17 mai,`norge-banner.yaml`,#BA0C2F,#BA0C2F,IBM Plex Sans,IBM Plex Sans,1.0
+norge · classic,Norge - 17 mai,`norge-classic.yaml`,#BA0C2F,#BA0C2F,IBM Plex Sans,IBM Plex Sans,1.0
+norge · crisp,Norge - 17 mai,`norge-crisp.yaml`,#BA0C2F,#BA0C2F,IBM Plex Sans,IBM Plex Sans,1.0
+norge · festive,Norge - 17 mai,`norge-festive.yaml`,#00205B,#BA0C2F,IBM Plex Sans,IBM Plex Sans,1.0
+os-adwaita,Operating Systems,`os-adwaita.yaml`,#1C71D8,#78AEED,Inter,Inter,1.0
+os-aero,Operating Systems,`os-aero.yaml`,#1A78D4,#4FC3F7,Inter,Inter,1.0
+os-amiga,Operating Systems,`os-amiga.yaml`,#FF8800,#FF8800,IBM Plex Mono,Workbench,1.0
+os-beos,Operating Systems,`os-beos.yaml`,#336699,#FFCB00,Noto Sans,Noto Sans,1.0
+os-breeze,Operating Systems,`os-breeze.yaml`,#3DAEE9,#3DAEE9,Noto Sans,Noto Sans,1.0
+os-chromeos,Operating Systems,`os-chromeos.yaml`,#1A73E8,#8AB4F8,Roboto,Roboto,1.0
+os-cupertino-graphite,Operating Systems,`os-cupertino-graphite.yaml`,#6E6E73,#98989D,Inter,Inter,1.0
+os-cupertino,Operating Systems,`os-cupertino.yaml`,#007AFF,#0A84FF,Inter,Inter,1.0
+os-elementary,Operating Systems,`os-elementary.yaml`,#3689E6,#64BAFF,Inter,Inter,1.0
+os-fluent-dark,Operating Systems,`os-fluent-dark.yaml`,#005FB8,#60CDFF,Inter,Inter,1.0
+os-fluent,Operating Systems,`os-fluent.yaml`,#005FB8,#60CDFF,Inter,Inter,1.0
+os-ios,Operating Systems,`os-ios.yaml`,#007AFF,#0A84FF,Inter,Inter,1.0
+os-material-you,Operating Systems,`os-material-you.yaml`,#6750A4,#D0BCFF,Roboto,Roboto,1.0
+os-nextstep,Operating Systems,`os-nextstep.yaml`,#C72A86,#E579B5,Inter,Inter,1.0
+os-pop,Operating Systems,`os-pop.yaml`,#FAA41A,#FAA41A,Fira Sans,Fira Sans,1.0
+os-system-7,Operating Systems,`os-system-7.yaml`,#000000,#FFFFFF,Inter,Inter,1.0
+orange · charcoal,Orange,`orange-charcoal.yaml`,#EA580C,#FB923C,IBM Plex Sans,IBM Plex Sans,1.0
+orange · paper,Orange,`orange-paper.yaml`,#EA580C,#FB923C,IBM Plex Sans,IBM Plex Sans,1.0
+orange · tinted,Orange,`orange-tinted.yaml`,#EA580C,#FB923C,IBM Plex Sans,IBM Plex Sans,1.0
+bauhaus,Painters and art movements,`art-bauhaus.yaml`,#D8302F,#FFD500,Public Sans,Public Sans,1.0
+hokusai,Painters and art movements,`art-hokusai.yaml`,#1B3D6E,#7AA5D8,Newsreader,Newsreader,1.05
+klein,Painters and art movements,`art-klein.yaml`,#002FA7,#4A6FE0,Inter,Inter,1.0
+matisse,Painters and art movements,`art-matisse.yaml`,#E04D2A,#FF7050,Manrope,Manrope,1.0
+memphis,Painters and art movements,`art-memphis.yaml`,#E94560,#FF6E8E,Space Grotesk,Space Grotesk,1.0
+mondrian,Painters and art movements,`art-mondrian.yaml`,#D72D2A,#FFD500,Inter,Inter,1.0
+o'keeffe,Painters and art movements,`art-okeeffe.yaml`,#B85230,#E08862,Lora,Lora,1.05
+rothko,Painters and art movements,`art-rothko.yaml`,#C8431F,#FF7A4A,Newsreader,Newsreader,1.05
+pink · charcoal,Pink,`pink-charcoal.yaml`,#DB2777,#F9A8D4,IBM Plex Sans,IBM Plex Sans,1.0
+pink · paper,Pink,`pink-paper.yaml`,#DB2777,#F9A8D4,IBM Plex Sans,IBM Plex Sans,1.0
+pink · tinted,Pink,`pink-tinted.yaml`,#DB2777,#F9A8D4,IBM Plex Sans,IBM Plex Sans,1.0
+purple · charcoal,Purple,`purple-charcoal.yaml`,#7C3AED,#C4B5FD,IBM Plex Sans,IBM Plex Sans,1.0
+purple · paper,Purple,`purple-paper.yaml`,#7C3AED,#C4B5FD,IBM Plex Sans,IBM Plex Sans,1.0
+purple · tinted,Purple,`purple-tinted.yaml`,#7C3AED,#C4B5FD,IBM Plex Sans,IBM Plex Sans,1.0
+reading · mono,Reading,`read-mono.yaml`,#2A5C8F,#79A5D8,IBM Plex Mono,IBM Plex Mono,0.95
+reading · paper,Reading,`read-paper.yaml`,#6B4A2A,#C9A47A,Lora,Lora,1.05
+reading · sepia,Reading,`read-sepia.yaml`,#8B4513,#D8A878,Lora,Lora,1.05
+red · charcoal,Red,`red-charcoal.yaml`,#DC2626,#FCA5A5,IBM Plex Sans,IBM Plex Sans,1.0
+red · paper,Red,`red-paper.yaml`,#DC2626,#FCA5A5,IBM Plex Sans,IBM Plex Sans,1.0
+red · tinted,Red,`red-tinted.yaml`,#DC2626,#FCA5A5,IBM Plex Sans,IBM Plex Sans,1.0
+terminal · pdp,Retro terminals,`term-pdp.yaml`,#00691F,#33FF66,IBM Plex Mono,Sixtyfour,1.0
+terminal · robco,Retro terminals,`term-robco.yaml`,#00532D,#1AFF6A,IBM Plex Mono,Workbench,1.0
+terminal · teletype,Retro terminals,`term-teletype.yaml`,#1F2D5C,#E8D7A0,IBM Plex Mono,IBM Plex Mono,0.95
+terminal · vt100,Retro terminals,`term-vt100.yaml`,#7A3F00,#FFB000,IBM Plex Mono,Sixtyfour,1.0
+nautical chart · bold,Subway maps and cartography,`map-nautical-bold.yaml`,#1A5490,#FFD75A,IBM Plex Sans,IBM Plex Sans,1.0
+nautical chart · muted,Subway maps and cartography,`map-nautical-muted.yaml`,#2A6BAA,#88B0D8,IBM Plex Sans,IBM Plex Sans,1.0
+nyc subway · bold,Subway maps and cartography,`map-nyc-subway-bold.yaml`,#EE352E,#EE352E,IBM Plex Sans,IBM Plex Sans,1.0
+nyc subway · muted,Subway maps and cartography,`map-nyc-subway-muted.yaml`,#9C2A30,#D85060,IBM Plex Sans,IBM Plex Sans,1.0
+openstreetmap · bold,Subway maps and cartography,`map-osm-bold.yaml`,#5A8F5A,#88C088,IBM Plex Sans,IBM Plex Sans,1.0
+openstreetmap · muted,Subway maps and cartography,`map-osm-muted.yaml`,#5A7058,#A0B8A0,IBM Plex Sans,IBM Plex Sans,1.0
+paris métro · bold,Subway maps and cartography,`map-paris-metro-bold.yaml`,#FFCD00,#FFCD00,IBM Plex Sans,IBM Plex Sans,1.0
+paris métro · muted,Subway maps and cartography,`map-paris-metro-muted.yaml`,#7A6020,#D8B848,IBM Plex Sans,IBM Plex Sans,1.0
+swisstopo · bold,Subway maps and cartography,`map-swisstopo-bold.yaml`,#6B5234,#C49A6C,IBM Plex Sans,IBM Plex Sans,1.0
+swisstopo · muted,Subway maps and cartography,`map-swisstopo-muted.yaml`,#8F7050,#D8B080,IBM Plex Sans,IBM Plex Sans,1.0
+tokyo metro · bold,Subway maps and cartography,`map-tokyo-metro-bold.yaml`,#E60012,#F39800,IBM Plex Sans,IBM Plex Sans,1.0
+tokyo metro · muted,Subway maps and cartography,`map-tokyo-metro-muted.yaml`,#9C5E31,#C1A470,IBM Plex Sans,IBM Plex Sans,1.0
+london underground · bold,Subway maps and cartography,`map-tube-bold.yaml`,#DC241F,#DC241F,IBM Plex Sans,IBM Plex Sans,1.0
+london underground · muted,Subway maps and cartography,`map-tube-muted.yaml`,#9C2A24,#D85050,IBM Plex Sans,IBM Plex Sans,1.0
+stockholm tunnelbana · bold,Subway maps and cartography,`map-tunnelbana-bold.yaml`,#D71920,#5CB247,IBM Plex Sans,IBM Plex Sans,1.0
+stockholm tunnelbana · muted,Subway maps and cartography,`map-tunnelbana-muted.yaml`,#2A6E8A,#88B0D8,IBM Plex Sans,IBM Plex Sans,1.0
+teal · charcoal,Teal,`teal-charcoal.yaml`,#0D9488,#2DD4BF,IBM Plex Sans,IBM Plex Sans,1.0
+teal · paper,Teal,`teal-paper.yaml`,#0D9488,#2DD4BF,IBM Plex Sans,IBM Plex Sans,1.0
+teal · tinted,Teal,`teal-tinted.yaml`,#0D9488,#2DD4BF,IBM Plex Sans,IBM Plex Sans,1.0
+time · dawn,Time of day,`tod-dawn.yaml`,#D87B5A,#FFA078,Manrope,Manrope,1.0
+time · dusk,Time of day,`tod-dusk.yaml`,#5B3A8C,#A78AD8,Manrope,Manrope,1.0
+time · midnight,Time of day,`tod-midnight.yaml`,#1A2658,#6080C8,Manrope,Manrope,1.0
+bvg · bold,Transportation,`tx-bvg-bold.yaml`,#1A1A1A,#FCD600,Inter,Inter,1.0
+bvg · muted,Transportation,`tx-bvg-muted.yaml`,#7A6020,#D8B848,Inter,Inter,1.0
+deutsche bahn · bold,Transportation,`tx-db-bold.yaml`,#EC0016,#EC0016,Public Sans,Public Sans,1.0
+deutsche bahn · ice · bold,Transportation,`tx-db-ice-bold.yaml`,#EC0016,#EC0016,Public Sans,Public Sans,1.0
+deutsche bahn · ice · muted,Transportation,`tx-db-ice-muted.yaml`,#7A2030,#D85060,Public Sans,Public Sans,1.0
+deutsche bahn · muted,Transportation,`tx-db-muted.yaml`,#9C2030,#D85060,Public Sans,Public Sans,1.0
+dsb · bold,Transportation,`tx-dsb-bold.yaml`,#E0001D,#FF3045,Public Sans,Public Sans,1.0
+dsb · muted,Transportation,`tx-dsb-muted.yaml`,#9C2030,#D85060,Public Sans,Public Sans,1.0
+evergreen marine · bold,Transportation,`tx-evergreen-bold.yaml`,#005A2D,#3FAD68,IBM Plex Sans,IBM Plex Sans,1.0
+evergreen marine · muted,Transportation,`tx-evergreen-muted.yaml`,#3F7A4A,#88B898,IBM Plex Sans,IBM Plex Sans,1.0
+hapag-lloyd · bold,Transportation,`tx-hapag-bold.yaml`,#003D7C,#FF8030,IBM Plex Sans,IBM Plex Sans,1.0
+hapag-lloyd · muted,Transportation,`tx-hapag-muted.yaml`,#1F3A6B,#8AA8D8,IBM Plex Sans,IBM Plex Sans,1.0
+maersk · bold,Transportation,`tx-maersk-bold.yaml`,#42B0D5,#42B0D5,Inter,Inter,1.0
+maersk · muted,Transportation,`tx-maersk-muted.yaml`,#2A6E8A,#7EB8D0,Inter,Inter,1.0
+vy · bold,Transportation,`tx-vy-bold.yaml`,#00583C,#3FA67E,IBM Plex Sans,IBM Plex Sans,1.0
+vy · muted,Transportation,`tx-vy-muted.yaml`,#3F7A5A,#88B89C,IBM Plex Sans,IBM Plex Sans,1.0
+zim · bold,Transportation,`tx-zim-bold.yaml`,#F47216,#FF924A,IBM Plex Sans,IBM Plex Sans,1.0
+zim · muted,Transportation,`tx-zim-muted.yaml`,#9C5A2A,#D8915A,IBM Plex Sans,IBM Plex Sans,1.0
+un blue · bold,UN Blue,`un-blue-bold.yaml`,#1A4E8A,#9EC2F0,IBM Plex Sans,IBM Plex Sans,1.0
+un blue · charcoal,UN Blue,`un-blue-charcoal.yaml`,#5B92E5,#9EC2F0,IBM Plex Sans,IBM Plex Sans,1.0
+un blue · paper,UN Blue,`un-blue-paper.yaml`,#5B92E5,#9EC2F0,IBM Plex Sans,IBM Plex Sans,1.0
+un blue · tinted,UN Blue,`un-blue-tinted.yaml`,#5B92E5,#9EC2F0,IBM Plex Sans,IBM Plex Sans,1.0

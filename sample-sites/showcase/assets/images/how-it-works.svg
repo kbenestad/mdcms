@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200" font-family="system-ui, sans-serif" font-size="15">
+  <rect width="640" height="200" rx="12" fill="#F1F5F9"/>
+  <g fill="#FFFFFF" stroke="#2563EB" stroke-width="2">
+    <rect x="30" y="60" width="150" height="80" rx="8"/>
+    <rect x="245" y="60" width="150" height="80" rx="8"/>
+    <rect x="460" y="60" width="150" height="80" rx="8"/>
+  </g>
+  <g fill="#1E293B" text-anchor="middle">
+    <text x="105" y="95" font-weight="600">Markdown</text>
+    <text x="105" y="117" font-size="13" fill="#64748B">pages/*.md</text>
+    <text x="320" y="95" font-weight="600">index.html</text>
+    <text x="320" y="117" font-size="13" fill="#64748B">renders in the browser</text>
+    <text x="535" y="95" font-weight="600">Your site</text>
+    <text x="535" y="117" font-size="13" fill="#64748B">no server code</text>
+  </g>
+  <g stroke="#2563EB" stroke-width="2.5" fill="#2563EB">
+    <line x1="186" y1="100" x2="232" y2="100"/><polygon points="238,100 228,94 228,106" stroke="none"/>
+    <line x1="401" y1="100" x2="447" y2="100"/><polygon points="453,100 443,94 443,106" stroke="none"/>
+  </g>
+  <text x="320" y="175" text-anchor="middle" font-size="13" fill="#64748B">config.yml · theme.yml · nav.yml · search.json</text>
+</svg>

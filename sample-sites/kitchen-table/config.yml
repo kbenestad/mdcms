@@ -5,3 +5,37 @@ navigation: topbar
 theme: theme.yml
 search: true
 footer: "© 2026 Amelia Fontaine · The Kitchen Table"
+
+# Recipe pages come in English, Norwegian and Italian. The two extra
+# languages are scoped to the "recipes" section, so the rest of the site
+# stays English and the selector only shows up on recipe pages.
+categories-use: yes
+default-category:
+  code: en
+  name: English
+  lang: en
+categories:
+  - code: nb
+    name: Norsk
+    lang: [nb, "no", nn]
+    section-id: recipes
+    notfoundmessage: "Ikke oversatt ennå"
+  - code: it
+    name: Italiano
+    lang: it
+    section-id: recipes
+    notfoundmessage: "Non ancora tradotto"
+categories-sectionnames: same
+categories-selecticon: language
+categories-selecttext: "Language"
+
+# Text on the recipe box, per language. {n} is the number from serves:.
+ui-labels:
+  recipe-serves:
+    en: "This serves {n} people"
+    nb: "Dette holder til {n} personer"
+    it: "Dosi per {n} persone"
+  recipe-ingredients:
+    en: Ingredients
+    nb: Ingredienser
+    it: Ingredienti
