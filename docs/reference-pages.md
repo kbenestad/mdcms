@@ -367,6 +367,60 @@ Tuesday,09-17
 
 ---
 
+### Recipe ingredients — `recipe`
+
+Shows a recipe box: how many people the recipe serves, an "Ingredients" heading, and one line per ingredient (quantity, unit, name).
+
+````markdown
+```mdcms recipe
+serves: 4
+Wheat flour;500;gram;grams
+nb: Hvetemel;gram
+Egg;1;egg;eggs
+nb: Egg;egg;egg
+Milk;0.5;litre;litres
+nb: Melk;liter
+Butter for frying
+nb: Smør til steking
+```
+````
+
+**Keys**
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `serves` | number or text | — | Fills `{n}` in the `recipe-serves` label ("This serves {n} people"). No `serves`, no line. Text such as `4-6` is shown as written. |
+
+**Ingredient lines.** One ingredient per line, fields separated by `;`:
+
+```
+name;quantity;unit singular;unit plural
+```
+
+- `name` is required. It may hold inline Markdown (links, `**bold**`). HTML is shown as text.
+- `quantity` is optional. It is shown exactly as written: `0.5`, `0,5`, `1/2` and `2-3` all work.
+- Units are optional. Give none (`Eggs;2`), one (`Flour;500;g`, used for every quantity), or two (`Egg;1;egg;eggs`).
+- With two units, the singular is used only when the quantity is exactly 1 (`1`, `1.0`, `1,0`). Every other quantity, including `0.5` and `1/2`, takes the plural.
+
+**Translations (categories).** A line that starts with a category code and a colon translates the ingredient line above it:
+
+```
+<category code>: name;unit singular;unit plural
+```
+
+- There is no quantity field: the quantity comes from the ingredient line.
+- An empty unit field keeps the unit of the ingredient line. With one unit given, that unit is used for every quantity.
+- The ingredient line itself is the text for `default-category` and for every category that has no translation line.
+- The code must be declared in `config.yml`. Otherwise the line is read as a new ingredient.
+
+**When translation lines are used.** They apply only when the page is shown in a category without its own variant file. That happens when the category has `notfoundmessage` set: the reader stays in their category and sees the default page. A category without `notfoundmessage` switches back to `default-category` instead, and a page variant (`pancakes.nb.md`) has its own `recipe` block, so the translation lines are not read in those cases.
+
+**Labels.** "This serves {n} people" and "Ingredients" come from the `recipe-serves` and `recipe-ingredients` keys of `ui-labels:` in `config.yml`. Give per-category text there. The `{n}` placeholder lets each language put the number where its grammar wants it.
+
+**Limits.** Quantities do not scale (no servings control). Two unit forms only: languages with more plural forms (Polish, Russian, Arabic) get the plural form for every quantity except 1.
+
+---
+
 ## Markdown features
 
 Standard CommonMark plus GFM (GitHub-flavoured) extensions:

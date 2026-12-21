@@ -4,4 +4,6 @@ Changes merged into `development` that have not yet been released to `main`.
 
 ---
 
-_Nothing unreleased — everything on `development` has shipped in v0.16.0._
+## New features
+
+- **Recipe block** (`mdcms recipe`): a box with "This serves {n} people", an "Ingredients" heading and one line per ingredient (`name;quantity;unit;unit plural`). The unit is singular for a quantity of 1 and plural otherwise. A `<category code>: name;unit;unit plural` line under an ingredient translates it. Labels come from `ui-labels:` (`recipe-serves`, `recipe-ingredients`). See `docs/reference-pages.md`.

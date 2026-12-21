@@ -12,6 +12,16 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Open bugs
 
+### A per-category `ui-labels` map without the active category shows another language
+
+**Symptom:** With `ui-labels: { recipe-ingredients: { nb: "Ingredienser" } }`, a reader in the `en` default category sees "Ingredienser", not the built-in "Ingredients". Any `ui-labels` key whose map leaves out the active category, the default category and `en` shows the first language in the map.
+
+**Root cause:** `uiLabel()` in `app/index.html` falls back `v[activeCategory] || v[defaultCategoryCode] || v.en || Object.values(v)[0]`. The last step picks any listed language before the `DEFAULT_UI_LABELS` English text. The docs say a key you leave out keeps its English default; they do not say what a partial map does.
+
+**Fix (not yet done):** Drop `Object.values(v)[0]` so a partial map falls back to `DEFAULT_UI_LABELS`, or document the current order. Decide which is intended first.
+
+---
+
 ### Post-list "Go to page" box: number not centred
 
 **Symptom:** In a post list with `paginate: yes`, the number in the page-jump box sits on the left instead of in the centre.

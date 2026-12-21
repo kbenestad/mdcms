@@ -1071,6 +1071,27 @@ a.pagination-link:hover { background: var(--nav-hover-bg); color: var(--font-col
 .mdcms-callout-body { font-size: 0.95rem; }
 .mdcms-callout-body > *:first-child { margin-top: 0; }
 .mdcms-callout-body > *:last-child { margin-bottom: 0; }
+.mdcms-recipe {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  background: var(--bg-nav);
+}
+.mdcms-recipe-serves { margin: 0 0 0.75rem; }
+.mdcms-recipe-heading {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--heading-colour, var(--accent));
+}
+.md-content .mdcms-recipe-list { list-style: none; margin: 0; padding: 0; }
+.md-content .mdcms-recipe-list li { margin: 0; }
+.mdcms-recipe-list li { padding: 0.3rem 0; border-top: 1px solid var(--divider); }
+.mdcms-recipe-list li:first-child { border-top: 0; }
+.mdcms-recipe-amount { font-weight: 600; }
 
 /* ═══════════════════════════════════════════
    TAG SYSTEM: TABLE OF CONTENTS
@@ -3331,7 +3352,9 @@ function fmtDatetime(dtStr) {
     'close': 'Close',
     'download': 'Download CSV',
     'search': 'Search...',
-    'search-no-results': 'No results found'
+    'search-no-results': 'No results found',
+    'recipe-serves': 'This serves {n} people',
+    'recipe-ingredients': 'Ingredients'
   };
 
   function uiLabel(key, vars) {
@@ -3754,6 +3777,51 @@ function fmtDatetime(dtStr) {
     placeWide();
   }
 
+  // ─── Recipe tag (```mdcms recipe) ─────────────────────────
+  // `serves: 4`, then one ingredient per line: `name;quantity;unit;unit plural`.
+  // A line `<category code>: name;unit;unit plural` translates the ingredient
+  // above it; an empty unit there keeps the unit of the ingredient line.
+  function renderRecipeTag(container, tag) {
+    var items = [];
+    (tag.body || '').split('\n').forEach(function(line) {
+      line = line.trim();
+      if (!line) return;
+      var m = line.match(/^([A-Za-z0-9-]+)\s*:\s*(.*)$/);
+      if (m && categoriesByCode[m[1]] && items.length) {
+        items[items.length - 1].loc[m[1]] = m[2].split(';').map(function(f) { return f.trim(); });
+        return;
+      }
+      var f = line.split(';').map(function(x) { return x.trim(); });
+      items.push({ name: f[0] || '', qty: f[1] || '', one: f[2] || '', many: f[3] || '', loc: {} });
+    });
+    if (!items.length) {
+      renderCalloutTag(container, { tagName: 'callout-error', options: {}, body: 'Recipe: no ingredients. Write one per line: `name;quantity;unit;unit plural`.' });
+      return;
+    }
+    function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    var box = el('div', { className: 'mdcms-recipe' });
+    if (tag.options.serves) {
+      box.appendChild(el('p', { className: 'mdcms-recipe-serves', textContent: uiLabel('recipe-serves', { n: tag.options.serves }) }));
+    }
+    box.appendChild(el('p', { className: 'mdcms-recipe-heading', textContent: uiLabel('recipe-ingredients') }));
+    var ul = el('ul', { className: 'mdcms-recipe-list' });
+    items.forEach(function(it) {
+      var t = it.loc[activeCategory] || [];
+      var name = t[0] || it.name;
+      var one = t[1] || it.one;
+      var many = t[2] || (t[1] ? t[1] : it.many) || one;
+      // Singular only for exactly 1 ("1", "1.0", "1,0"); "1/2", "1-2" and 0.5 take the plural.
+      var unit = Number(it.qty.replace(',', '.')) === 1 ? one : many;
+      var amount = [it.qty, unit].filter(Boolean).join(' ');
+      var li = el('li');
+      li.innerHTML = (amount ? '<span class="mdcms-recipe-amount">' + esc(amount) + '</span> ' : '')
+        + '<span class="mdcms-recipe-name">' + tableCellHtml(name) + '</span>';
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    container.replaceWith(box);
+  }
+
   function hydrateMdcmsTags() {
     document.querySelectorAll('.mdcms-tag').forEach(function(tagEl) {
       try {
@@ -3768,6 +3836,8 @@ function fmtDatetime(dtStr) {
           renderAccordionTag(tagEl, cfg);
         } else if (cfg.tagName === 'table') {
           renderTableTag(tagEl, cfg);
+        } else if (cfg.tagName === 'recipe') {
+          renderRecipeTag(tagEl, cfg);
         } else {
           loadSearchIndex().then(function() {
             try { renderPostTag(tagEl, cfg); } catch (e) { tagEl.textContent = 'Error rendering tag.'; }
