@@ -62,9 +62,10 @@ callouts:
 # ──────────────────────────────────
 # Typography
 # Format: "provider:Font Name:weight"  (provider: bunny | google)
+# Noto Sans: the typeface of the OpenStreetMap Carto map style.
 # ──────────────────────────────────
-font-body: "bunny:IBM Plex Sans:400"
-font-heading: "bunny:IBM Plex Sans:600"
+font-body: "bunny:Noto Sans:400"
+font-heading: "bunny:Noto Sans:700"
 font-size: 1.00        # unitless multiplier (1.0 = 16px base)
 line-height: 1.70      # unitless multiplier
 
