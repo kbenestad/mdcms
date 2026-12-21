@@ -181,6 +181,14 @@ Shorthand without provider defaults to Bunny Fonts:
 font-body: "Noto Sans:400"    # equivalent to bunny:Noto Sans:400
 ```
 
+**Self-hosting the fonts.** By default the browser downloads the fonts from Bunny Fonts (or Google). To serve them from the site's own folder, run:
+
+```bash
+mdcms fetch-deps <name>
+```
+
+This downloads the fonts into `assets/fonts/web/` (fetch-deps empties that folder on each run, so keep no other files there) and the libraries into `assets/required/vendors/`, and changes `index.html` to use them. After this, the site makes no third-party requests. Run it again after you change a font or run `mdcms update`. Until then, a changed font still loads from the provider.
+
 Size and spacing:
 
 ```yaml

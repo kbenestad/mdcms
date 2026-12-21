@@ -4,7 +4,7 @@
 
   Licensed under Apache 2.0 licence.
 
-  CURRENT VERSION: 0.18.0 - 21 December 2026
+  CURRENT VERSION: 0.18.1 - 21 December 2026
 -->
 <!--
   MD-CMS — Renderer
@@ -2338,7 +2338,6 @@ body.scanlines-active::after {
 
   // ─── Fonts ────────────────────────────────────────────────
   function loadFonts(tc) {
-    if (document.querySelector('link[data-mdcms-fonts]')) return;
     function parseFont(spec) {
       if (!spec) return null;
       const parts = spec.split(':');
@@ -2356,9 +2355,8 @@ body.scanlines-active::after {
     const bunnyFonts  = allFonts.filter(f => f.provider === 'bunny');
     const googleFonts = allFonts.filter(f => f.provider === 'google');
 
+    const fontUrls = [];
     if (bunnyFonts.length) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
       // Each family gets its weight and 700 (the weight of <strong>), each
       // upright and italic, so *emphasis* and **strong** use real faces, not
       // faked ones. Bunny skips styles a family lacks, and a browser only
@@ -2370,14 +2368,22 @@ body.scanlines-active::after {
         [f.weight, '700'].forEach(w => styles.add(w).add(w + 'i'));
         families.set(f.name, styles);
       });
-      link.href = `https://fonts.bunny.net/css?family=${[...families].map(([name, styles]) => `${name.replace(/ /g, '+')}:${[...styles].join(',')}`).join('|')}&display=swap`;
-      document.head.appendChild(link);
+      fontUrls.push(`https://fonts.bunny.net/css?family=${[...families].map(([name, styles]) => `${name.replace(/ /g, '+')}:${[...styles].join(',')}`).join('|')}&display=swap`);
     }
     if (googleFonts.length) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = `https://fonts.googleapis.com/css2?${googleFonts.map(f => `family=${f.name.replace(/ /g, '+')}:wght@${f.weight}`).join('&')}&display=swap`;
-      document.head.appendChild(link);
+      fontUrls.push(`https://fonts.googleapis.com/css2?${googleFonts.map(f => `family=${f.name.replace(/ /g, '+')}:wght@${f.weight}`).join('&')}&display=swap`);
+    }
+    // `mdcms fetch-deps` self-hosts the fonts and links them in <head> with
+    // data-mdcms-fonts set to the CDN URLs it downloaded (webfont_urls() in
+    // mdcms.py). Ask the CDN only when the fonts have changed since then.
+    const selfHosted = document.querySelector('link[data-mdcms-fonts]');
+    if (!selfHosted || selfHosted.dataset.mdcmsFonts !== fontUrls.join(' ')) {
+      fontUrls.forEach(href => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        document.head.appendChild(link);
+      });
     }
 
     const root = document.documentElement;
