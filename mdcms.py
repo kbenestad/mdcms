@@ -5,7 +5,7 @@
 #
 # Licensed under Apache 2.0 licence.
 #
-# CURRENT VERSION: 0.15.0 - 20 December 2026
+# CURRENT VERSION: 0.16.0 - 21 December 2026
 #
 # Copyright 2026 Kristian Benestad
 #
@@ -47,8 +47,8 @@ import click
 from click.shell_completion import get_completion_class
 import yaml
 
-CLI_VERSION = "0.15.0"
-CLI_RELEASE_DATE = "20 December 2026"
+CLI_VERSION = "0.16.0"
+CLI_RELEASE_DATE = "21 December 2026"
 MIN_SUPPORTED_VERSION = "0.3"
 
 # Minimum theme-file format the renderer/build supports. Theme files carry their

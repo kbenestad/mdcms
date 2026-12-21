@@ -84,6 +84,12 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
+_Nothing yet._
+
+---
+
+## Fixed in v0.16.0
+
 ### `mdcms config` corrupts list values in a category
 
 **Symptom:** After adding, editing or removing a category in `mdcms config`, a category with `section-id: [wmls, api]` was written back as `section-id: "['wmls', 'api']"`. The renderer then read it as one section code with that literal text, so the scoped category was never offered.
