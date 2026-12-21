@@ -369,7 +369,7 @@ Tuesday,09-17
 
 ### Recipe ingredients — `recipe`
 
-Shows a recipe box: how many people the recipe serves, an "Ingredients" heading, and one line per ingredient (quantity, unit, name).
+Shows a recipe box: how many people the recipe serves, an "Ingredients" heading, and one line per ingredient (quantity, unit, name). The reader can change the number of people, and the quantities change with it.
 
 ````markdown
 ```mdcms recipe
@@ -385,7 +385,7 @@ Butter for frying
 
 | Key | Values | Default | What it does |
 |---|---|---|---|
-| `serves` | number or text | — | Fills `{n}` in the `recipe-serves` label ("This serves {n} people"). No `serves`, no line. Text such as `4-6` is shown as written. |
+| `serves` | number or text | — | Fills `{n}` in the `recipe-serves` label ("This serves {n} people"). A whole number becomes a number field the reader can change. Text such as `4-6` is shown as written, and the recipe does not scale. No `serves`, no line. |
 
 **Ingredient lines.** One ingredient per line, fields separated by `;`:
 
@@ -398,11 +398,22 @@ name;quantity;unit singular;unit plural
 - Units are optional. Give none (`Eggs;2`), one (`Flour;500;g`, used for every quantity), or two (`Egg;1;egg;eggs`).
 - With two units, the singular is used only when the quantity is exactly 1 (`1`, `1.0`, `1,0`). Every other quantity, including `0.5` and `1/2`, takes the plural.
 
+**Scaling.** When the reader changes the number of people, each quantity is multiplied by new ÷ `serves`. The page is not reloaded and nothing is saved.
+
+| Quantity as written | At 4 → 2 people | Rule |
+|---|---|---|
+| `500`, `0.5`, `0,5` | `250`, `0.25`, `0,25` | Decimal, at most two places. The writer's own separator; a whole number uses the page language's separator (`0,5` in Norwegian, `0.5` in English). |
+| `1/2`, `1 1/2` | `1/4`, `3/4` | Fraction, rounded to the nearest eighth, quarter or third. |
+| `2-3` | `1-1.5` | Both ends scale. Always takes the plural unit. |
+| empty, or text (`a little`) | unchanged | Not scaled. |
+
+The singular unit is used when the scaled quantity is exactly 1, so `2;egg;eggs` at half shows `1 egg`. Quantities are not rounded to whole items: `1` egg at 3 of 4 people shows `0.75`.
+
 **Categories.** The block has no per-category lines. Translate the recipe in a page variant (`pancakes.nb.md`) with its own `recipe` block.
 
 **Labels.** "This serves {n} people" and "Ingredients" come from the `recipe-serves` and `recipe-ingredients` keys of `ui-labels:` in `config.yml`. Give per-category text there. The `{n}` placeholder lets each language put the number where its grammar wants it.
 
-**Limits.** Quantities do not scale (no servings control). Two unit forms only: languages with more plural forms (Polish, Russian, Arabic) get the plural form for every quantity except 1.
+**Limits.** Two unit forms only: languages with more plural forms (Polish, Russian, Arabic) get the plural form for every quantity except 1.
 
 ---
 
