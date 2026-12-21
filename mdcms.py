@@ -39,6 +39,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from html import escape as html_escape
 from pathlib import Path
 
 import certifi
@@ -1744,8 +1745,10 @@ def _bundle_inline_webfont_css(css_text: str, warnings: list) -> str:
     return _bundle_strip_control_chars(_FONT_CSS_URL_RE.sub(repl, css_text))
 
 
-def _bundle_offline_webfont_style(cfg: dict, theme_data: dict, warnings: list) -> str:
-    """Fetch Bunny/Google web-font CSS + font files, return an inlined <style> block (or '')."""
+def webfont_urls(cfg: dict, theme_data: dict) -> list:
+    """The web-font CSS URLs the renderer requests for this theme and config:
+    Bunny first, then Google. Mirrors loadFonts() in app/index.html, which
+    compares the same list with the data-mdcms-fonts attribute fetch-deps writes."""
     src = theme_data or {}
     body = _bundle_parse_font_spec(src.get("font-body") or cfg.get("font-body"))
     heading = _bundle_parse_font_spec(src.get("font-heading") or src.get("font-title") or cfg.get("font-title"))
@@ -1753,21 +1756,23 @@ def _bundle_offline_webfont_style(cfg: dict, theme_data: dict, warnings: list) -
     all_fonts = [f for f in (body, heading, code) if f]
     bunny_fonts = [f for f in all_fonts if f["provider"] == "bunny"]
     google_fonts = [f for f in all_fonts if f["provider"] == "google"]
-
-    css_blocks = []
+    urls = []
     if bunny_fonts:
-        url = bunny_fonts_url(bunny_fonts)
-        try:
-            css_blocks.append(_bundle_inline_webfont_css(_http_get(url).decode("utf-8"), warnings))
-        except Exception as e:
-            warnings.append(f"bundle: failed to download Bunny Fonts CSS: {e}")
+        urls.append(bunny_fonts_url(bunny_fonts))
     if google_fonts:
         family = "&".join(f"family={f['name'].replace(' ', '+')}:wght@{f['weight']}" for f in google_fonts)
-        url = f"https://fonts.googleapis.com/css2?{family}&display=swap"
+        urls.append(f"https://fonts.googleapis.com/css2?{family}&display=swap")
+    return urls
+
+
+def _bundle_offline_webfont_style(cfg: dict, theme_data: dict, warnings: list) -> str:
+    """Fetch Bunny/Google web-font CSS + font files, return an inlined <style> block (or '')."""
+    css_blocks = []
+    for url in webfont_urls(cfg, theme_data):
         try:
             css_blocks.append(_bundle_inline_webfont_css(_http_get(url).decode("utf-8"), warnings))
         except Exception as e:
-            warnings.append(f"bundle: failed to download Google Fonts CSS: {e}")
+            warnings.append(f"bundle: failed to download web-font CSS {url}: {e}")
 
     if not css_blocks:
         return ""
@@ -1807,6 +1812,42 @@ def _bundle_inline_vendor_deps(html: str, warnings: list) -> str:
             except Exception as e:
                 warnings.append(f"bundle: failed to download {url}: {e}")
         html = html.replace(_LIBRARIES_MARKER, _LIBRARIES_MARKER + "\n" + "".join(inlined).rstrip("\n"), 1)
+    return html
+
+
+_LOCAL_SCRIPT_RE = re.compile(r'<script src="(assets/required/vendors/[^"]+)"></script>')
+_LOCAL_LINK_CSS_RE = re.compile(r'<link rel="stylesheet" href="(assets/required/vendors/[^"]+)"([^>]*)>')
+
+
+def _bundle_inline_local_vendors(html: str, site_path: Path, warnings: list) -> str:
+    """After 'mdcms fetch-deps', index.html names its libraries by local path.
+    A bundle has no sibling files, so embed those copies from disk."""
+    def read(rel):
+        try:
+            return (site_path / rel).read_text(encoding="utf-8")
+        except OSError as e:
+            warnings.append(f"bundle: could not read {rel}: {e}")
+            return None
+
+    def script_repl(m):
+        content = read(m.group(1))
+        return m.group(0) if content is None else f"<script>{_bundle_escape_js_control_chars(content)}</script>"
+
+    def link_repl(m):
+        content = read(m.group(1))
+        return m.group(0) if content is None else f"<style{m.group(2)}>{_bundle_strip_control_chars(content)}</style>"
+
+    html = _LOCAL_SCRIPT_RE.sub(script_repl, html)
+    html = _LOCAL_LINK_CSS_RE.sub(link_repl, html)
+    m = _LAZY_LIBS_RE.search(html)
+    if m:
+        inlined = []
+        for rel in re.findall(r"'(assets/required/vendors/[^']+)'", m.group(1)):
+            content = read(rel)
+            if content is not None:
+                inlined.append(f"<script>{_bundle_escape_js_control_chars(content)}</script>\n")
+        if inlined:
+            html = html.replace(_LIBRARIES_MARKER, _LIBRARIES_MARKER + "\n" + "".join(inlined).rstrip("\n"), 1)
     return html
 
 
@@ -1865,6 +1906,10 @@ def generate_bundle(site_path: Path, cfg: dict, output: Path, offline: bool) -> 
             bundle_map[rel] = _ASSET_RE.sub(lambda m: bundle_map.get(m.group(), m.group()), text)
 
     html = index_file.read_text(encoding="utf-8")
+    html = _bundle_inline_local_vendors(html, site_path, warnings)
+    # Self-hosted fonts are sibling files a bundle does not have. Without the
+    # link, loadFonts() asks the CDN (or, with --offline, the inlined copy).
+    html = _WEBFONT_LINK_RE.sub("", html)
 
     # Bundle never ships PWA install/service-worker plumbing — a single file has
     # no separate origin for a service worker to manage.
@@ -4027,7 +4072,63 @@ def update(name, path_override, force):
             fg="yellow",
         ))
 
+    if (site_path / VENDOR_DIR).is_dir():
+        click.echo(click.style(
+            "  The new index.html loads libraries and fonts from the CDN. "
+            "Run 'mdcms fetch-deps' again to use the site's own copies.", fg="yellow"))
     click.echo(click.style("Renderer updated.", fg="green"))
+
+
+# ─── fetch-deps: self-host libraries and web fonts ─────────────
+#
+# fetch-deps downloads every CDN library index.html names (the <head> tags and
+# the LAZY_LIBS table) into assets/required/vendors/ and points index.html at
+# the copies. It downloads the theme's web fonts (the URLs webfont_urls()
+# gives, the same ones loadFonts() requests) into assets/fonts/web/, rewrites
+# the font CSS to the local files, and links it from <head> with a
+# data-mdcms-fonts attribute that holds the CDN URLs it came from. loadFonts()
+# uses the CDN only when its URLs differ from that attribute, so a changed
+# theme still gets its fonts until fetch-deps runs again.
+
+VENDOR_DIR = "assets/required/vendors"
+WEBFONT_DIR = "assets/fonts/web"
+_WEBFONT_LINK_RE = re.compile(r'<link rel="stylesheet" href="assets/fonts/web/fonts\.css" data-mdcms-fonts="[^"]*">\n?')
+# Every browser the renderer runs in reads woff2, so the woff fallbacks Bunny
+# lists after each woff2 are not downloaded.
+_WOFF_FALLBACK_RE = re.compile(r"""\s*,\s*url\([^)]*\.woff\)\s*format\(['"]woff['"]\)""")
+
+
+def vendor_urls(html: str) -> list:
+    """Every CDN library URL in index.html: <script>/<link> tags, then LAZY_LIBS."""
+    urls = _SCRIPT_SRC_RE.findall(html) + [m[0] for m in _LINK_CSS_RE.findall(html)]
+    m = _LAZY_LIBS_RE.search(html)
+    if m:
+        urls += re.findall(r"'(https://[^']+)'", m.group(1))
+    return urls
+
+
+def _read_theme_data(site_path: Path, cfg: dict) -> dict:
+    theme_file = cfg.get("theme")
+    if not theme_file or not (site_path / theme_file).is_file():
+        return {}
+    try:
+        return yaml.safe_load((site_path / theme_file).read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError:
+        return {}
+
+
+def self_host_webfont_css(css: str, font_dir: Path) -> str:
+    """Download every font file the CSS names into font_dir; return the CSS with
+    each URL replaced by the bare file name (relative to the CSS file)."""
+    css = _WOFF_FALLBACK_RE.sub("", css)
+
+    def repl(m):
+        name = m.group(2).split("?")[0].rstrip("/").rsplit("/", 1)[-1]
+        dest = font_dir / name
+        if not dest.exists():
+            dest.write_bytes(_http_get(m.group(2)))
+        return f"url({name})"
+    return _FONT_CSS_URL_RE.sub(repl, css)
 
 
 @cli.command("fetch-deps")
@@ -4035,32 +4136,50 @@ def update(name, path_override, force):
 @click.option("--path", "path_override", default=None, type=click.Path(file_okay=False),
               help="Explicit site path (no registry lookup).")
 def fetch_deps(name, path_override):
-    """Download external JS/CSS dependencies and patch index.html for offline use."""
+    """Download CDN libraries and the theme's web fonts into the site, so it makes no third-party requests."""
     site_path = resolve_site_path(name, path_override)
-    if not (site_path / "index.html").exists():
+    index_file = site_path / "index.html"
+    if not index_file.exists():
         raise click.ClickException(f"No index.html found at {site_path}")
 
     click.echo(f"Fetching dependencies for {site_path} ...")
+    html = index_file.read_text(encoding="utf-8")
 
-    vendors_dir = site_path / "assets" / "required" / "vendors"
-    vendors_dir.mkdir(parents=True, exist_ok=True)
-
-    for cdn_url, rel_dest in CDN_DEPS:
-        dest = site_path / rel_dest
-        click.echo(f"  {rel_dest}")
+    (site_path / VENDOR_DIR).mkdir(parents=True, exist_ok=True)
+    for url in vendor_urls(html):
+        rel = f"{VENDOR_DIR}/{url.rsplit('/', 1)[-1]}"
+        click.echo(f"  {rel}")
         try:
-            dest.write_bytes(_http_get(cdn_url))
+            (site_path / rel).write_bytes(_http_get(url))
         except Exception as e:
-            raise click.ClickException(f"Failed to download {cdn_url}: {e}")
+            raise click.ClickException(f"Failed to download {url}: {e}")
+        html = html.replace(url, rel)
 
+    # Fonts from an earlier run may belong to another theme: start clean.
+    html = _WEBFONT_LINK_RE.sub("", html)
+    font_dir = site_path / WEBFONT_DIR
+    if font_dir.is_dir():
+        shutil.rmtree(font_dir)
     cfg = read_config(site_path)
-    local_font_css: list = []
-    if cfg.get("theme"):
-        local_font_css = _fetch_bunny_fonts(site_path, cfg["theme"])
+    font_urls = webfont_urls(cfg, _read_theme_data(site_path, cfg))
+    if font_urls:
+        font_dir.mkdir(parents=True)
+        css_blocks = []
+        for url in font_urls:
+            try:
+                css_blocks.append(self_host_webfont_css(_http_get(url).decode("utf-8"), font_dir))
+            except Exception as e:
+                raise click.ClickException(f"Failed to download web fonts from {url}: {e}")
+        (font_dir / "fonts.css").write_text("\n".join(css_blocks), encoding="utf-8")
+        count = sum(1 for f in font_dir.iterdir() if f.name != "fonts.css")
+        click.echo(f"  {WEBFONT_DIR}/ ({count} font files)")
+        attr = html_escape(" ".join(font_urls), quote=True)
+        link = f'<link rel="stylesheet" href="{WEBFONT_DIR}/fonts.css" data-mdcms-fonts="{attr}">\n'
+        html = html.replace(_LIBRARIES_MARKER, link + _LIBRARIES_MARKER, 1)
 
-    _patch_index_html(site_path, local_font_css)
-
-    click.echo(click.style("Done. Site is ready for offline use.", fg="green"))
+    index_file.write_text(html, encoding="utf-8")
+    click.echo(click.style("Done. The site now loads its libraries and fonts from its own folder.", fg="green"))
+    click.echo("Run fetch-deps again after you change the theme's fonts or run 'mdcms update'.")
 
 
 @cli.command()

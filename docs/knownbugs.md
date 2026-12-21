@@ -60,13 +60,13 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ---
 
-### `mdcms fetch-deps` crashes immediately (`NameError`)
+### `font-body: "system-ui:400"` requests a font from Bunny
 
-**Symptom:** Running `mdcms fetch-deps [name]` or `mdcms fetch-deps --path <path>` aborts with `NameError: name 'CDN_DEPS' is not defined`. The offline-bundling command is completely non-functional.
+**Symptom:** `docs/reference-theme.md` says `font-body: "system-ui:400"` makes no external request. It does: the browser requests `https://fonts.bunny.net/css?family=system-ui:400,400i,700,700i&display=swap` (HTTP 200, an empty stylesheet). `mdcms fetch-deps` downloads the same empty stylesheet.
 
-**Root cause:** `fetch_deps()` in `mdcms.py` references three names — `CDN_DEPS`, `_fetch_bunny_fonts()`, and `_patch_index_html()` — that are used but never defined anywhere in the module. They appear to have been dropped (or never landed) when the command was added.
+**Root cause:** `parseFont()` in `app/index.html` (and `_bundle_parse_font_spec()` in `mdcms.py`) reads a two-part spec as `bunny:<name>:<weight>`, so `system-ui` becomes a Bunny family. Nothing treats `system-ui` as a system font.
 
-**Fix (not yet done):** Reintroduce a `CDN_DEPS` list mapping each CDN URL in `app/index.html` (js-yaml, marked, highlight.js's two stylesheets, plus the on-demand libraries in the renderer's `LAZY_LIBS` table: highlight.js, fuse.js, papaparse) to a local `assets/required/vendors/` path, plus `_fetch_bunny_fonts()` (download Bunny Font CSS + font files referenced by `theme.yml`) and `_patch_index_html()` (rewrite the CDN `<script>`/`<link>` URLs and injected Bunny `@font-face` URLs to the local copies). Until then, offline bundling must be done by hand.
+**Fix (not yet done):** Treat a family named `system-ui` (and other generic CSS families) as local in both parsers: set the CSS variable, request nothing. Or change the documentation.
 
 ---
 
@@ -102,7 +102,13 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
-_Nothing yet._
+### `mdcms fetch-deps` crashes immediately (`NameError`)
+
+**Symptom:** Running `mdcms fetch-deps [name]` or `mdcms fetch-deps --path <path>` aborts with `NameError: name 'CDN_DEPS' is not defined`. The offline-bundling command is completely non-functional, so a site cannot host its libraries or theme fonts itself.
+
+**Root cause:** `fetch_deps()` in `mdcms.py` references three names — `CDN_DEPS`, `_fetch_bunny_fonts()`, and `_patch_index_html()` — that are used but never defined anywhere in the module. They appear to have been dropped (or never landed) when the command was added. The renderer's `loadFonts()` also had a dead `link[data-mdcms-fonts]` early return that, had anything set it, would have skipped the `--font-*` CSS variables too.
+
+**Fix:** `fetch_deps()` rewritten. `vendor_urls()` reads every CDN library URL from `index.html` (the `<head>` tags and the `LAZY_LIBS` table) instead of a hard-coded list; each is saved to `assets/required/vendors/` and its URL in `index.html` replaced by the local path. `webfont_urls()` (split out of `_bundle_offline_webfont_style()`, so the bundle and fetch-deps share it) gives the theme's font CSS URLs; `self_host_webfont_css()` downloads every woff2 they name into `assets/fonts/web/` (woff fallbacks dropped) and writes `fonts.css` with relative URLs. A `<link … data-mdcms-fonts="<CDN URLs>">` before `<!-- Libraries (CDN) -->` loads it. In `app/index.html`, `loadFonts()` collects its CDN URLs and appends them only when they differ from that attribute, so a font changed after fetch-deps still loads. A re-run clears `assets/fonts/web/` and replaces the link. `generate_bundle()` inlines local vendor files from disk (`_bundle_inline_local_vendors()`) and drops the font link. `mdcms update` warns that the new `index.html` uses the CDN again. Tests: `tests/test_fetch_deps.py`.
 
 ---
 
