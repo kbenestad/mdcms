@@ -8,17 +8,22 @@ library before opening it.
 
 ## Sites
 
-| Folder | Navigation | What it shows |
-|---|---|---|
-| `showcase/` | topbar | Feature tour — every renderer feature, including all features since v0.6 (CSV tables, recipe box, language auto-select, scoped and dated categories, PWA) |
-| `showcase-sidebar/` | sidebar | The same tour with `navigation: sidebar` (a copy of `showcase/` with the nav-specific text changed) |
-| `techpulse/` | topbar | News site with a large paginated post archive |
-| `kitchen-table/` | topbar | Recipe/blog site with posts; recipe pages in English, Norwegian and Italian (`mdcms recipe`, scoped categories) |
-| `hearth-and-bean/` | topbar | Coffee shop site — menu, brewing science, and a running journal |
-| `neuraldb-docs/` | topbar | Product documentation |
-| `modern-philosophy/` | sidebar | Long-form textbook with nested sidebar sections |
-| `velox-docs/` | sidebar | Developer documentation; a 5,376-row benchmark CSV in a `mdcms table` |
-| `wandering-algorithm/` | sidebar | A novel, chapter by chapter |
+| Folder | Navigation | Fonts (body / headings) | What it shows |
+|---|---|---|---|
+| `showcase/` | topbar | Noto Sans | Feature tour — every renderer feature, including all features since v0.6 (CSV tables, recipe box, language auto-select, scoped and dated categories, PWA) |
+| `showcase-sidebar/` | sidebar | Noto Sans | The same tour with `navigation: sidebar` (a copy of `showcase/` with the nav-specific text changed) |
+| `techpulse/` | topbar | Inter | News site with a large paginated post archive |
+| `kitchen-table/` | topbar | Merriweather / Playfair Display | Recipe/blog site with posts; recipe pages in English, Norwegian and Italian (`mdcms recipe`, scoped categories) |
+| `hearth-and-bean/` | topbar | Nunito Sans / Fraunces | Coffee shop site — menu, brewing science, and a running journal |
+| `neuraldb-docs/` | topbar | Noto Sans | Product documentation |
+| `modern-philosophy/` | sidebar | Source Serif 4 | Long-form textbook with nested sidebar sections |
+| `velox-docs/` | sidebar | Noto Sans | Developer documentation; a 5,376-row benchmark CSV in a `mdcms table` |
+| `wandering-algorithm/` | sidebar | Lora / Playfair Display | A novel, chapter by chapter |
+
+Fonts are set in each site's `theme.yml` and load from [Bunny Fonts](https://fonts.bunny.net)
+(run by bunny.net, an EU company). Every font listed is under the SIL Open Font
+License. One name
+means the same family for body and headings.
 
 Each folder is a complete, self-contained MD-CMS site (`index.html`, `config.yml`,
 `theme.yml`, generated `nav.yml`/`search.json`, and `pages/`, `posts/`, `assets/`).
