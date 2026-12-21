@@ -84,7 +84,23 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
-_Nothing yet._
+### `mdcms config` corrupts list values in a category
+
+**Symptom:** After adding, editing or removing a category in `mdcms config`, a category with `section-id: [wmls, api]` was written back as `section-id: "['wmls', 'api']"`. The renderer then read it as one section code with that literal text, so the scoped category was never offered.
+
+**Root cause:** `_emit_value()` in `mdcms.py` turned every value into `str(v)`. For a Python list that is its repr, which then got quoted as a string.
+
+**Fix:** `_emit_value()` now writes a list as a YAML flow list (`[wmls, api]`), each item quoted only when it needs it (e.g. `"no"`). Regression test: `test_rewriting_categories_keeps_list_values` in `tests/test_autoselect.py`.
+
+---
+
+### `<html lang>` is wrong for category pages and sticks after `language:` pages
+
+**Symptom:** On a multi-language site, `<html lang>` stayed `en` on Norwegian, Vietnamese or Arabic pages, so screen readers read them with an English voice and browsers offered to translate them. After a page that set `language:` in its frontmatter, every later page kept that language.
+
+**Root cause:** `renderPage` in `app/index.html` set `lang` only when the page had `language:` frontmatter, and never reset it.
+
+**Fix:** `renderPage` now always sets `lang` to the page's `language:`, else the active category's first `lang:` tag (`activeCategoryLang()`), else the `lang` the page loaded with.
 
 ---
 

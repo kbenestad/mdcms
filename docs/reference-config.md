@@ -272,6 +272,10 @@ categories-use: yes            # Enable the category system. Default: no.
 default-category:              # The category used when no ?cat= parameter is in the URL.
   code: en                     # Short code. Used in filenames (page.en.md) and URL params.
   name: English                # Display name shown in the category dropdown list.
+  lang: en                     # BCP 47 language tag(s) for categories-autoselect: one tag, a
+                               # comma-separated string, or a list ([nb, no, nn]). Also sets
+                               # <html lang> while the category is active. Omit for a category
+                               # that is not a language — it is then never auto-selected.
   message: English             # Label shown on the selector bar (trigger button). Falls back to name.
   name-latin: English          # Secondary label shown in the dropdown alongside name. Use when name
                                # is in a non-Latin script (e.g. Arabic, Devanagari) to aid recognition.
@@ -327,7 +331,57 @@ categories-selecttext: "Language"  # Label shown next to the icon in the categor
 
 categories-dates: yes          # Auto-detect page.YYYYMMDD.md filename suffixes as categories —
                                # no need to declare each date in categories: above. Default: no.
+
+categories-autoselect: yes     # Show each visitor the category whose lang: matches their browser
+                               # language. Default: no. See "Automatic language selection" below.
 ```
+
+### Automatic language selection (`categories-autoselect`)
+
+With `categories-autoselect: yes`, a visitor with a Vietnamese phone lands on the Vietnamese pages, a visitor in Taiwan on Traditional Chinese, and so on. The renderer does this in the browser, so it works on any static host, in a `mdcms bundle` file and offline.
+
+A category takes part only when it has a `lang:` key. The category code is **not** used as a language: codes can mean other things (`it` for an IT department, a date, a product version).
+
+```yaml
+categories-use: yes
+categories-autoselect: yes
+default-category:
+  code: en
+  name: English
+  lang: en
+categories:
+  - code: vi
+    name: Tiếng Việt
+    lang: vi
+  - code: zh-Hans
+    name: 简体中文
+    lang: zh-Hans              # zh-CN, zh-SG
+  - code: zh-Hant
+    name: 繁體中文
+    lang: zh-Hant              # zh-TW, zh-HK
+  - code: nb
+    name: Norsk
+    lang: [nb, no, nn]         # phones send any of the three
+```
+
+**Which category is shown** (the first rule that applies wins):
+
+1. A `?cat=` in the URL. A shared link always shows what the sender saw.
+2. The category the visitor last picked in the selector. It is kept in the browser's `localStorage` (key `mdcms-category`). A `?cat=` link does not change it.
+3. The first of the browser's languages (`navigator.languages`, in the visitor's order) that a category's `lang:` answers. For each language the renderer tries the exact tag, then the same language, script and region, then the same language and script. So `zh-TW` finds `zh-Hant`, `zh-SG` finds `zh-Hans`, and `en-GB` finds `en`.
+4. `default-category`.
+
+Detection runs once, when the site is opened. In-site navigation never changes the category. When a category is picked automatically, the address bar shows its `?cat=`, so the URL can be shared as it is.
+
+Date categories and scoped categories (`section-id:`) are never picked automatically.
+
+If a page has no variant for the selected category, the usual rules apply: `notfoundmessage` falls back to the default text, and a category without it switches to `default-category`. Give language categories a `notfoundmessage` if visitors should stay in their language while the translation is incomplete.
+
+**Search engines.** The renderer never redirects, and crawlers send no language preference, so they index `default-category` at `/`. Every language stays reachable at its own `?cat=` URL.
+
+**Set it up on an existing site:** `mdcms config` → *Manage categories* → *Enable/disable automatic language selection*. It asks for the `lang:` of each category that has none, and suggests the code when the code is itself a language tag. Or: `mdcms config --set categories-autoselect=yes` and add the `lang:` keys by hand. `mdcms build` warns about a tag that is not valid, a tag on two categories, `lang:` on a scoped category, and a site where no category has `lang:`.
+
+Write Norwegian as `lang: no` or in a list; the CLI quotes it as `"no"` when it writes the file, because some YAML readers take a bare `no` as "false".
 
 ### Date categories (`categories-dates`)
 

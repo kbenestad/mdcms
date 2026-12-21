@@ -1707,10 +1707,78 @@ body.scanlines-active::after {
       categoriesByCode[c.code] = entry;
     });
 
-    // Resolve active category from URL
+    // Resolve active category: ?cat= in the URL, else (categories-autoselect)
+    // the visitor's saved choice, else their browser languages, else default.
     const params = new URLSearchParams(window.location.search);
     const fromUrl = params.get('cat');
-    activeCategory = (fromUrl && categoriesByCode[fromUrl]) ? fromUrl : defaultCategoryCode;
+    if (fromUrl && categoriesByCode[fromUrl]) activeCategory = fromUrl;
+    else if (configFlag('categories-autoselect', false)) {
+      const saved = safeStorage.get(CATEGORY_CHOICE_KEY);
+      activeCategory = (saved && (saved === defaultCategoryCode || autoselectable(categoriesByCode[saved])))
+        ? saved
+        : (matchBrowserLanguage() || defaultCategoryCode);
+    } else activeCategory = defaultCategoryCode;
+  }
+
+  // ─── Automatic language selection (categories-autoselect) ─
+  // A category opts in with `lang:` — one BCP 47 tag, a comma-separated string
+  // or a list. Date categories have no `lang:`; scoped categories (section-id:)
+  // are skipped, because they would switch back outside their sections.
+  const CATEGORY_CHOICE_KEY = 'mdcms-category';
+
+  function categoryLangs(cat) {
+    const raw = cat && cat.lang;
+    if (!raw) return [];
+    const items = Array.isArray(raw) ? raw : String(raw).split(',');
+    return items.map(t => String(t).trim()).filter(Boolean);
+  }
+
+  function autoselectable(cat) {
+    return !!cat && !cat._isDate && !categoryScope(cat.code) && categoryLangs(cat).length > 0;
+  }
+
+  // [language, script, region] with likely subtags added: zh-TW → zh, Hant, TW.
+  function langParts(tag) {
+    try {
+      const l = new Intl.Locale(tag).maximize();
+      return [l.language, l.script || '', l.region || ''];
+    } catch (e) {
+      return [String(tag).split('-')[0].toLowerCase(), '', ''];
+    }
+  }
+
+  // The first of the visitor's languages (in their order) that a category
+  // answers. Per language: exact tag, then same language+script+region, then
+  // same language+script (zh-SG finds zh-Hans; en-GB finds en).
+  function matchBrowserLanguage() {
+    const prefs = (navigator.languages && navigator.languages.length)
+      ? navigator.languages : [navigator.language].filter(Boolean);
+    const cands = [];
+    categoriesList.forEach(cat => {
+      if (!autoselectable(cat)) return;
+      categoryLangs(cat).forEach(tag => cands.push({ code: cat.code, tag: tag.toLowerCase(), parts: langParts(tag) }));
+    });
+    if (!cands.length) return null;
+    for (const pref of prefs) {
+      const p = langParts(pref);
+      const tests = [
+        c => c.tag === pref.toLowerCase(),
+        c => c.parts[0] === p[0] && c.parts[1] === p[1] && c.parts[2] === p[2],
+        c => c.parts[0] === p[0] && c.parts[1] === p[1],
+      ];
+      for (const test of tests) {
+        const hit = cands.find(test);
+        if (hit) return hit.code;
+      }
+    }
+    return null;
+  }
+
+  // The <html lang> the active category implies, or the page's original one.
+  const initialHtmlLang = document.documentElement.getAttribute('lang') || 'en';
+  function activeCategoryLang() {
+    const tags = categoriesUse ? categoryLangs(categoriesByCode[activeCategory]) : [];
+    return tags[0] || initialHtmlLang;
   }
 
   const _MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -4287,6 +4355,9 @@ function fmtDatetime(dtStr) {
       }
       option.addEventListener('click', () => {
         document.getElementById('categoryDropdown').classList.remove('open');
+        // Only a choice in the selector is remembered — never a ?cat= link.
+        if (configFlag('categories-autoselect', false)
+            && (cat.code === defaultCategoryCode || autoselectable(cat))) safeStorage.set(CATEGORY_CHOICE_KEY, cat.code);
         setActiveCategory(cat.code);
       });
       container.appendChild(option);
@@ -4855,7 +4926,7 @@ function fmtDatetime(dtStr) {
     document.title = (meta.title ? meta.title + ' — ' : '') + (config.sitename || 'MD-CMS');
     const descMeta = document.querySelector('meta[name="description"]');
     if (descMeta) descMeta.setAttribute('content', meta.description || config.sitedescription || '');
-    if (meta.language) document.documentElement.setAttribute('lang', meta.language);
+    document.documentElement.setAttribute('lang', meta.language || activeCategoryLang());
 
     const codeBlocks = contentEl.querySelectorAll('pre code');
     if (codeBlocks.length) {
