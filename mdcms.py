@@ -5,7 +5,7 @@
 #
 # Licensed under Apache 2.0 licence.
 #
-# CURRENT VERSION: 0.15.0 - 20 December 2026
+# CURRENT VERSION: 0.16.0 - 21 December 2026
 #
 # Copyright 2026 Kristian Benestad
 #
@@ -47,8 +47,8 @@ import click
 from click.shell_completion import get_completion_class
 import yaml
 
-CLI_VERSION = "0.15.0"
-CLI_RELEASE_DATE = "20 December 2026"
+CLI_VERSION = "0.16.0"
+CLI_RELEASE_DATE = "21 December 2026"
 MIN_SUPPORTED_VERSION = "0.3"
 
 # Minimum theme-file format the renderer/build supports. Theme files carry their
@@ -66,6 +66,11 @@ MARKER_RE = re.compile(r"mdcms v(\d+\.\d+(?:\.\d+)?)", re.IGNORECASE)
 # (MARKER_RE) is still accepted as a fallback for themes installed before 0.6.0.
 THEME_VERSION_RE = re.compile(r"mdcms theme v(\d+\.\d+(?:\.\d+)?)", re.IGNORECASE)
 CATEGORY_CODE_RE = re.compile(r"^[a-zA-Z0-9\-]+$")
+# A BCP 47 language tag as a category's `lang:` uses it: language, optional
+# script, optional region, optional variants (vi, zh-Hant, pt-BR, sl-rozaj).
+LANG_TAG_RE = re.compile(
+    r"^[A-Za-z]{2,3}(-[A-Za-z]{4})?(-(?:[A-Za-z]{2}|\d{3}))?(-(?:[A-Za-z0-9]{5,8}|\d[A-Za-z0-9]{3}))*$"
+)
 
 REGISTRY_FILE = Path.home() / ".config" / "mdcms" / "sites.json"
 TEMPLATE_BASE_URL = "https://raw.githubusercontent.com/kbenestad/mdcms/main/app"
@@ -249,6 +254,46 @@ def get_category_info(cfg: dict) -> dict:
     cats = cfg.get("categories") or []
     codes = [str(c["code"]) for c in cats if isinstance(c, dict) and "code" in c]
     return {"use": use, "default_code": default_code, "codes": codes}
+
+
+def category_lang_tags(cat_entry: dict) -> list:
+    """A category's `lang:` tags — one tag, a comma-separated string, or a list,
+    the same three shapes the renderer's categoryLangs() parses."""
+    raw = cat_entry.get("lang") if isinstance(cat_entry, dict) else None
+    if raw is None or raw == "":
+        return []
+    items = raw if isinstance(raw, list) else [raw] if isinstance(raw, bool) else str(raw).split(",")
+    # PyYAML reads an unquoted `no` (Norwegian) as False; js-yaml in the
+    # renderer reads it as the string "no". Map it back so both agree.
+    items = ["no" if i is False else i for i in items]
+    return [str(i).strip() for i in items if str(i).strip()]
+
+
+def autoselect_warnings(cfg: dict) -> list:
+    """Problems with categories-autoselect / `lang:` that `mdcms build` reports.
+    None of them stop the build: the renderer skips what it cannot use."""
+    if not is_yes(cfg.get("categories-autoselect")):
+        return []
+    entries = [e for e in [cfg.get("default-category") or {}] + list(cfg.get("categories") or [])
+               if isinstance(e, dict) and e.get("code")]
+    out, seen = [], {}
+    for e in entries:
+        code = str(e["code"])
+        tags = category_lang_tags(e)
+        bad = [t for t in tags if not LANG_TAG_RE.match(t)]
+        if bad:
+            out.append(f"category '{code}' has lang {bad}, which is not a valid language tag (e.g. vi, zh-Hant, pt-BR).")
+        if tags and category_scope_sections(e):
+            out.append(f"category '{code}' has lang: and section-id: — scoped categories are never auto-selected.")
+        for t in tags:
+            key = t.lower()
+            if key in seen and seen[key] != code:
+                out.append(f"lang '{t}' is on both '{seen[key]}' and '{code}' — '{seen[key]}' wins.")
+            seen.setdefault(key, code)
+    if not seen:
+        out.append("categories-autoselect is on, but no category has a lang: tag — nothing will be auto-selected. "
+                   "Add them with: mdcms config → Categories.")
+    return out
 
 
 def category_scope_sections(cat_entry: dict) -> list:
@@ -529,6 +574,8 @@ def _yaml_needs_quoting(s: str) -> bool:
 def _emit_value(v) -> str:
     if v is None:
         return ""
+    if isinstance(v, list):
+        return "[" + ", ".join(_emit_value(x) for x in v) + "]"
     s = str(v)
     return _yaml_double_quote(s) if _yaml_needs_quoting(s) else s
 
@@ -1042,6 +1089,8 @@ def run_build(site_path: Path):
                     f"Warning: category '{entry.get('code')}' has section-id {unknown}, "
                     "which match no section in nav.yml — that category will never be offered.",
                     fg="yellow"))
+        for w in autoselect_warnings(cfg):
+            click.echo(click.style(f"Warning: {w}", fg="yellow"))
 
     page_nav = build_page_nav(
         page_groups, existing_pages,
@@ -2064,6 +2113,7 @@ EDITABLE_KEYS = [
     "pwa", "pwa-name", "pwa-shortname", "pwa-colour", "offline-message",
     "last-updated",
     "categories-use", "categories-dates", "categories-sectionnames",
+    "categories-autoselect",
 ]
 
 _NAV_CHOICES = ["sidebar", "topbar"]
@@ -2237,7 +2287,7 @@ def _validate_updates(updates: dict):
             raise click.ClickException(
                 f"Invalid value for {key}: '{updates[key]}'. Allowed: {', '.join(allowed)}"
             )
-    for key in ("pwa", "categories-use", "categories-dates"):
+    for key in ("pwa", "categories-use", "categories-dates", "categories-autoselect"):
         if key in updates and str(updates[key]).lower() not in ("yes", "no", "true", "false"):
             raise click.ClickException(f"{key} must be 'yes' or 'no'.")
 
@@ -2247,7 +2297,7 @@ def _validate_updates(updates: dict):
 # Preferred key order when re-emitting a category entry. Any keys beyond
 # these (set by hand — font, line-height, etc.) are kept, just appended after.
 _CATEGORY_FIELD_ORDER = [
-    "code", "name", "message", "name-latin", "direction",
+    "code", "name", "lang", "message", "name-latin", "direction",
     "notfoundmessage", "visibilityifnocontent", "pagenotfoundmessage",
     "font", "line-height",
 ]
@@ -2597,7 +2647,37 @@ def _prompt_category_fields(existing: dict) -> dict:
     entry["direction"] = click.prompt(
         "Text direction", type=click.Choice(["ltr", "rtl"]), default=existing.get("direction", "ltr")
     )
+    _prompt_category_lang(entry)
     return entry
+
+
+def _suggested_lang(entry: dict) -> str:
+    """The category's current lang: as one line, else its code when the code
+    is itself a valid language tag (nb, vi, zh-Hant), else blank."""
+    tags = category_lang_tags(entry)
+    if tags:
+        return ", ".join(tags)
+    code = str(entry.get("code") or "")
+    return code if LANG_TAG_RE.match(code) and not is_date_category_code(code) else ""
+
+
+def _prompt_category_lang(entry: dict) -> None:
+    """Ask for the category's `lang:` tags (categories-autoselect) and set or
+    drop the key on `entry`. One tag is written as a string, several as a list."""
+    while True:
+        raw = click.prompt(
+            "Language tag(s) for automatic selection, comma-separated (e.g. vi, zh-Hant, nb, no; - = none)",
+            default=_suggested_lang(entry) or "-",
+        ).strip()
+        tags = [t.strip() for t in raw.split(",") if t.strip() and t.strip() != "-"]
+        bad = [t for t in tags if not LANG_TAG_RE.match(t)]
+        if not bad:
+            break
+        click.echo(click.style(f"  Not a valid language tag: {', '.join(bad)}", fg="red"))
+    if not tags:
+        entry.pop("lang", None)
+    else:
+        entry["lang"] = tags[0] if len(tags) == 1 else tags
 
 
 def _pick_category(categories: list, prompt_label: str) -> "dict | None":
@@ -2634,6 +2714,37 @@ def _toggle_categories_dates(site_path: Path):
     click.echo(click.style(f"  categories-dates = {'yes' if new_on else 'no'}", fg="green"))
     if new_on and not currently_on:
         click.echo("  Run 'mdcms build' to detect existing date-suffixed pages.")
+
+
+def _toggle_categories_autoselect(site_path: Path):
+    cfg = read_config(site_path)
+    currently_on = is_yes(cfg.get("categories-autoselect"))
+    new_on = click.confirm(
+        "Show each visitor the category that matches their browser language (categories-autoselect)?",
+        default=currently_on,
+    )
+    set_config_keys(site_path, {"categories-autoselect": "yes" if new_on else "no"})
+    click.echo(click.style(f"  categories-autoselect = {'yes' if new_on else 'no'}", fg="green"))
+    if not new_on:
+        return
+    # Walk every category that has no lang: yet, so an existing site is set up in one pass.
+    default_cat = dict(cfg.get("default-category") or {})
+    if default_cat.get("code") and not category_lang_tags(default_cat):
+        click.echo(f"\nDefault category '{default_cat['code']}' ({default_cat.get('name', '')}):")
+        _prompt_category_lang(default_cat)
+        write_default_category(site_path, default_cat)
+    categories = [dict(c) for c in (cfg.get("categories") or []) if isinstance(c, dict)]
+    changed = False
+    for c in categories:
+        if category_lang_tags(c) or category_scope_sections(c):
+            continue
+        click.echo(f"\nCategory '{c.get('code')}' ({c.get('name', '')}):")
+        _prompt_category_lang(c)
+        changed = changed or "lang" in c
+    if changed:
+        write_categories_list(site_path, categories)
+    for w in autoselect_warnings(read_config(site_path)):
+        click.echo(click.style(f"  Warning: {w}", fg="yellow"))
 
 
 def _set_default_category(site_path: Path):
@@ -2715,18 +2826,24 @@ def _manage_categories(site_path: Path):
         click.echo("\nCurrent settings:")
         click.echo(f"   categories-use   : {'yes' if use else 'no'}")
         click.echo(f"   categories-dates : {'yes' if dates else 'no'} (auto-detect page.YYYYMMDD.md as categories)")
+        autosel = is_yes(cfg.get("categories-autoselect"))
+        click.echo(f"   categories-autoselect : {'yes' if autosel else 'no'} (pick the category matching the browser language)")
         if use:
-            click.echo(f"   default          : {default_cat.get('code', '(not set)')} — {default_cat.get('name', '')}")
+            def _lang_note(c):
+                tags = category_lang_tags(c)
+                return f"  [lang: {', '.join(tags)}]" if tags else ""
+            click.echo(f"   default          : {default_cat.get('code', '(not set)')} — {default_cat.get('name', '')}{_lang_note(default_cat)}")
             if categories:
                 click.echo("   categories       :")
                 for c in categories:
-                    click.echo(f"       {c.get('code', '?'):<10} {c.get('name', '')}")
+                    click.echo(f"       {c.get('code', '?'):<10} {c.get('name', '')}{_lang_note(c)}")
             else:
                 click.echo("   categories       : (none besides the default)")
 
         menu = [
             ("Enable/disable categories", lambda: _toggle_categories_use(site_path)),
             ("Enable/disable date categories", lambda: _toggle_categories_dates(site_path)),
+            ("Enable/disable automatic language selection", lambda: _toggle_categories_autoselect(site_path)),
             ("Set default category", lambda: _set_default_category(site_path)),
             ("Add a category", lambda: _add_category(site_path)),
             ("Edit a category", lambda: _edit_category(site_path)),

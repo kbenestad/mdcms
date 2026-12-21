@@ -3,7 +3,7 @@
 #
 # Licensed under Apache 2.0 licence.
 #
-# CURRENT VERSION: 0.15.0 - 20 December 2026
+# CURRENT VERSION: 0.16.0 - 21 December 2026
 #
 # Site configuration.
 #
@@ -58,6 +58,13 @@ offline-message: "This page is not available offline. Connect to the internet an
 # search: true
 # default-theme: system      # light | dark | system
 # code-copy: no              # yes (default) shows a copy button on every code fence
+
+# categories-autoselect: yes # with categories-use: yes, show each visitor the category
+#                            # whose lang: matches their browser language (no ?cat= in
+#                            # the URL, no earlier choice in the selector). Give each
+#                            # language category a BCP 47 tag, e.g. `lang: vi`,
+#                            # `lang: zh-Hant` or `lang: [nb, no, nn]`.
+#                            # Set it up with: mdcms config → Categories.
 
 # last-updated: yes          # show a "Last updated: d Mmmm YYYY HH:MM" button at the
 #                            # bottom of the nav; clicking it re-downloads every page
