@@ -7,8 +7,9 @@ description: Overview of the MD-CMS feature showcase.
 # MD-CMS Showcase
 
 Welcome. This sample site is a working tour of the MD-CMS renderer. It uses
-**topbar navigation** and demonstrates the tags and layout features added in
-v0.4–v0.6, all rendered client-side from plain markdown.
+**topbar navigation** and shows every tag and layout feature, all rendered
+client-side from plain markdown. The **New** menu covers
+everything added after v0.6.
 
 ```mdcms callout-info
 message: preview
@@ -30,6 +31,18 @@ message: preview
   what that does (and doesn't) render as on a topbar site like this one.
 - **Categories** — a language switcher (English / Norsk). See
   *Language switcher*, or use the switcher in the top bar right now.
+
+New since v0.6 (open the **New** menu):
+
+- **What's new** — every feature since v0.6, in a filterable table.
+- **Languages** — automatic language selection from the browser,
+  a French category limited to one section, and dated page versions.
+- **Tables** — CSV tables with filter, sort, pages and download.
+- **Recipe** — the recipe box, in English, Norwegian and French.
+- **Code and images** — copy buttons on code blocks, centred images.
+- **Release notes** — one page with dated versions.
+- **Offline and updates** — install the site as an app, automatic
+  updates, the *Last updated* button, page-view logging.
 
 Use the search box in the top bar to jump to any page, or the theme toggle to
 switch between light and dark.

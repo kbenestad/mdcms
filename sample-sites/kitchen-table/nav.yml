@@ -8,33 +8,76 @@ sections:
     sort: 100
     pagesvisibility: visible
 
+  - code: recipes
+    defaultname: Recipes
+    sort: 105
+    pagesvisibility: visible
+
 pages:
+  - file: pages/carbonara.md
+    title: Spaghetti carbonara
+    section-id: recipes
+    sort: 100
+    variants: [en, it, nb]
+    titles:
+      it: Spaghetti alla carbonara
+      en: Spaghetti carbonara
+      nb: Spaghetti carbonara
+
   - file: pages/home.md
     title: Welcome
     section-id: site
     sort: 100
+    variants: [en]
+    titles:
+      en: Welcome
 
   - file: pages/about.md
     title: About Amelia
     section-id: site
     sort: 110
+    variants: [en]
+    titles:
+      en: About Amelia
+
+  - file: pages/focaccia.md
+    title: Ligurian focaccia
+    section-id: recipes
+    sort: 110
+    variants: [en, it, nb]
+    titles:
+      it: Focaccia genovese
+      en: Ligurian focaccia
+      nb: Focaccia fra Liguria
 
   - file: pages/recipe-index.md
     title: Recipe Index
     section-id: site
     sort: 120
+    variants: [en]
+    titles:
+      en: Recipe Index
 
   - file: pages/techniques.md
     title: Techniques
     section-id: site
     sort: 130
+    variants: [en]
+    titles:
+      en: Techniques
 
   - file: pages/pantry.md
     title: The Pantry
     section-id: site
     sort: 140
+    variants: [en]
+    titles:
+      en: The Pantry
 
   - file: pages/kitchen-notes.md
     title: Kitchen Notes
     section-id: site
     sort: 150
+    variants: [en]
+    titles:
+      en: Kitchen Notes

@@ -10,13 +10,14 @@ library before opening it.
 
 | Folder | Navigation | What it shows |
 |---|---|---|
-| `showcase/` | topbar | Feature tour — callouts, tabs, accordions, `toc`, paginated posts |
+| `showcase/` | topbar | Feature tour — every renderer feature, including all features since v0.6 (CSV tables, recipe box, language auto-select, scoped and dated categories, PWA) |
+| `showcase-sidebar/` | sidebar | The same tour with `navigation: sidebar` (a copy of `showcase/` with the nav-specific text changed) |
 | `techpulse/` | topbar | News site with a large paginated post archive |
-| `kitchen-table/` | topbar | Recipe/blog site with posts |
+| `kitchen-table/` | topbar | Recipe/blog site with posts; recipe pages in English, Norwegian and Italian (`mdcms recipe`, scoped categories) |
 | `hearth-and-bean/` | topbar | Coffee shop site — menu, brewing science, and a running journal |
 | `neuraldb-docs/` | topbar | Product documentation |
 | `modern-philosophy/` | sidebar | Long-form textbook with nested sidebar sections |
-| `velox-docs/` | sidebar | Developer documentation |
+| `velox-docs/` | sidebar | Developer documentation; a 5,376-row benchmark CSV in a `mdcms table` |
 | `wandering-algorithm/` | sidebar | A novel, chapter by chapter |
 
 Each folder is a complete, self-contained MD-CMS site (`index.html`, `config.yml`,

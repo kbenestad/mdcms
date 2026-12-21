@@ -46,13 +46,33 @@ syntax itself rather than use it.
 | `tab` / `tab-underline` / `tab-filled` | `items` (`title`, `content`, `default`, `title-style`) |
 | `accordion` / `accordion-underline` / `accordion-filled` | `items` (`title`, `content`, `default`, `title-style`) |
 
+### A table with no header row
+
+Leave the header row empty (`| | |`) and the renderer drops it. Use this for key/value lists.
+
+| | |
+|---|---|
+| Renderer | `index.html` |
+| Config | `config.yml` |
+| Theme | `theme.yml` |
+
+```markdown
+| | |
+|---|---|
+| Renderer | `index.html` |
+| Config | `config.yml` |
+```
+
 ## Task lists
+
+Task list items have no bullet: the checkbox is the marker.
 
 - [x] Callouts — four types, custom icons, config-sourced messages
 - [x] Tabs and accordions — both variants, both aliases
 - [x] Table of contents
 - [x] Post listings — both reliable `posts-created-*` variants
 - [x] Footnotes
+- [x] CSV tables and recipe boxes
 - [ ] Whatever ships next
 
 ## Strikethrough and autolinks

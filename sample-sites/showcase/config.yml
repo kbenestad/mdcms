@@ -1,7 +1,8 @@
 # mdcms v0.6.0 | DO NOT REMOVE THIS COMMENT
-# MD-CMS Feature Showcase — a topbar site exercising the v0.6 renderer.
+# MD-CMS Feature Showcase — a topbar site that exercises every renderer feature,
+# including everything added since v0.6 (see pages/whats-new.md).
 sitename: MD-CMS Showcase
-sitedescription: A guided tour of the MD-CMS renderer — topbar navigation, callouts, tabs, accordions, TOC, posts, nested sections and categories.
+sitedescription: A guided tour of the MD-CMS renderer — callouts, tabs, accordions, TOC, CSV tables, recipes, posts, nested sections, languages and offline use.
 navigation: topbar
 theme: theme.yml
 search: true
@@ -9,22 +10,34 @@ default-theme: system
 footer: "Built with **MD-CMS** · content and themes are in the public domain (CC0)."
 
 # ──────────────────────────────────
-# Categories — a language switcher with two variants.
+# Categories — a language switcher.
 # `en` is the default (files with no suffix: home.md, about.md, ...).
 # `nb` is Norwegian (files with a .nb.md suffix: home.nb.md, ...).
-# See pages/categories.md for a guided tour of this block.
+# `fr` is French, scoped to the "new" section: it is only offered there.
+# `lang:` + categories-autoselect pick the visitor's browser language.
+# categories-dates turns page.YYYYMMDD.md files into dated versions.
+# See pages/categories.md and pages/languages.md for a guided tour.
 # ──────────────────────────────────
 categories-use: yes
+categories-autoselect: yes
+categories-dates: yes
 default-category:
   code: en
   name: English
+  lang: en
   direction: ltr
 categories:
   - code: nb
     name: Norsk
+    lang: [nb, "no", nn]
     direction: ltr
     visibilityifnocontent: visible
     pagenotfoundmessage: "Denne siden finnes ikke på norsk ennå — men strukturen er den samme."
+  - code: fr
+    name: Français
+    section-id: new
+    direction: ltr
+    notfoundmessage: "Pas encore traduit"
 categories-sectionnames: same
 categories-selecticon: language
 categories-selecttext: "Language"
@@ -51,3 +64,123 @@ callouts:
     nb:
       title: "Om denne oversettelsen"
       text: Denne siden er et kort utdrag skrevet for hånd til demoen — ikke maskinoversatt.
+
+# ──────────────────────────────────
+# Text on reader controls (search, tables, pagination, recipe box).
+# A string, or a map per category. Keys left out use the English default.
+# Each map lists en too: a map without the active category falls back to
+# its first entry, not to the English default (open bug, docs/knownbugs.md).
+# ──────────────────────────────────
+ui-labels:
+  search:
+    en: "Search..."
+    nb: "Søk ..."
+    fr: "Rechercher..."
+  search-no-results:
+    en: "No results found"
+    nb: Ingen treff
+    fr: Aucun résultat
+  previous:
+    en: "Previous"
+    nb: Forrige
+    fr: Précédent
+  next:
+    en: "Next"
+    nb: Neste
+    fr: Suivant
+  first:
+    en: "First"
+    nb: Første
+    fr: Première
+  last:
+    en: "Last"
+    nb: Siste
+    fr: Dernière
+  page-of:
+    en: "Page {page} of {pages}"
+    nb: "Side {page} av {pages}"
+    fr: "Page {page} sur {pages}"
+  goto:
+    en: "Go to page"
+    nb: Gå til side
+    fr: Aller à la page
+  load-more:
+    en: "Load more"
+    nb: Vis flere
+    fr: Afficher plus
+  filter-placeholder:
+    en: "Filter…"
+    nb: "Filtrer …"
+    fr: "Filtrer…"
+  filter-column:
+    en: "Filter by {column}"
+    nb: "Filtrer på {column}"
+    fr: "Filtrer par {column}"
+  filter-all-columns:
+    en: "All columns"
+    nb: Alle kolonner
+    fr: Toutes les colonnes
+  row-total:
+    en: "{total} rows"
+    nb: "{total} rader"
+    fr: "{total} lignes"
+  row-count:
+    en: "{shown} of {total} rows"
+    nb: "{shown} av {total} rader"
+    fr: "{shown} sur {total} lignes"
+  no-results:
+    en: "No matching rows"
+    nb: Ingen rader passer
+    fr: Aucune ligne ne correspond
+  enlarge:
+    en: "Enlarge"
+    nb: Forstørr
+    fr: Agrandir
+  shrink:
+    en: "Shrink"
+    nb: Forminsk
+    fr: Réduire
+  maximise:
+    en: "Maximise"
+    nb: Maksimer
+    fr: Plein écran
+  close:
+    en: "Close"
+    nb: Lukk
+    fr: Fermer
+  download:
+    en: "Download CSV"
+    nb: Last ned CSV
+    fr: Télécharger le CSV
+  recipe-serves:
+    en: "This serves {n} people"
+    nb: "Dette holder til {n} personer"
+    fr: "Pour {n} personnes"
+  recipe-ingredients:
+    en: Ingredients
+    nb: Ingredienser
+    fr: Ingrédients
+
+# ──────────────────────────────────
+# Installable app (PWA) and content updates.
+# `mdcms build` writes manifest.json and a real service worker.
+# last-updated adds a "Last updated" refresh button at the foot of the nav.
+# ──────────────────────────────────
+pwa: yes
+pwa-name: "MD-CMS Showcase"
+pwa-shortname: "Showcase"
+pwa-colour: "#2563EB"
+offline-message:
+  en: "You are offline. Pages you have not opened before are unavailable."
+  nb: "Du er frakoblet. Sider du ikke har åpnet før, er utilgjengelige."
+  fr: "Vous êtes hors ligne. Les pages jamais ouvertes sont indisponibles."
+last-updated: yes
+last-updated-label:
+  en: "Last updated"
+  nb: "Sist oppdatert"
+  fr: "Mis à jour"
+
+# Page-view logging. Off here: a sample site has no receiver to send to.
+# Set a URL to post one small JSON record per page view (see
+# docs/page-view-logging.md for the receivers in tools/).
+# log-url: "https://example.org/mdcms-log"

@@ -2,6 +2,12 @@
 # Manual edits to section metadata (defaultname, sort, parent, parent-sort,
 # pagesvisibility, categorynames, pagination) are preserved on rebuild.
 
+# date-categories is generated — do not edit by hand. It lists every
+# YYYYMMDD category code found on disk, newest first (categories-dates: yes).
+date-categories:
+  - "20261214"
+  - "20260920"
+
 sections:
   - code: tutorials
     defaultname: Tutorials
@@ -26,6 +32,12 @@ sections:
     defaultname: Guides
     sort: 100
     pagesvisibility: visible
+
+  - code: new
+    defaultname: New
+    sort: 105
+    pagesvisibility: visible
+    pagination: on
 
   - code: reference
     defaultname: Reference
@@ -64,6 +76,67 @@ pages:
     variants: [en]
     titles:
       en: Tutorials
+
+  - file: pages/whats-new.md
+    title: "What's new since v0.6"
+    section-id: new
+    sort: 100
+    variants: [en]
+    titles:
+      en: "What's new since v0.6"
+
+  - file: pages/languages.md
+    title: Languages
+    section-id: new
+    sort: 110
+    variants: [en, nb]
+    titles:
+      en: Languages
+      nb: Språk
+
+  - file: pages/tables.md
+    title: Tables
+    section-id: new
+    sort: 120
+    variants: [en]
+    titles:
+      en: Tables
+
+  - file: pages/recipe.md
+    title: Recipe
+    section-id: new
+    sort: 130
+    variants: [en, fr, nb]
+    titles:
+      fr: Recette
+      en: Recipe
+      nb: Oppskrift
+
+  - file: pages/code-and-images.md
+    title: Code and images
+    section-id: new
+    sort: 140
+    variants: [en]
+    titles:
+      en: Code and images
+
+  - file: pages/release-notes.md
+    title: Release notes
+    section-id: new
+    sort: 150
+    variants: ["20260920", "20261214", en]
+    titles:
+      "20260920": Release notes
+      "20261214": Release notes
+      en: Release notes
+
+  - file: pages/offline-and-updates.md
+    title: Offline and updates
+    section-id: new
+    sort: 160
+    variants: [en]
+    titles:
+      en: Offline and updates
 
   - file: pages/callouts.md
     title: Callouts

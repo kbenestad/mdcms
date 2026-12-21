@@ -21,6 +21,8 @@ message: translation
 - **Språkvelger** — forklarer selve mekanismen, med den faktiske
   `config.yml`-blokken.
 - **Om** — kort om dette demonettstedet.
+- **Språk** — automatisk språkvalg etter nettleserspråket.
+- **Oppskrift** — oppskriftsboksen på norsk.
 
 Alle andre sider — *Callouts*, *Components*, *Markdown extras*, *Blog*,
 *Tutorials*-seksjonen — har ingen norsk variant, med vilje. Bytt til Norsk

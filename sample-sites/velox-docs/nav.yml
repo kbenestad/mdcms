@@ -149,6 +149,11 @@ pages:
     section-id: core-concepts
     sort: 140
 
+  - file: pages/benchmarks.md
+    title: Benchmark results
+    section-id: guides
+    sort: 150
+
   - file: pages/layouts.md
     title: Layouts
     section-id: core-concepts
