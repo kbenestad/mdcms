@@ -70,8 +70,6 @@ callouts:
 # Typography
 # Inter portable default. NeXTSTEP used Helvetica system-wide.
 # Preferred: "Helvetica Neue" (Apple system) — falls back to Inter.
-# For the more brutalist OPENSTEP feel try "bunny:Helvetica:400"
-# if you have it installed locally.
 # ──────────────────────────────────
 font-body: "bunny:Inter:400"
 font-heading: "bunny:Inter:700"

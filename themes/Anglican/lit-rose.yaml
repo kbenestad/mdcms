@@ -63,7 +63,7 @@ callouts:
 # Typography
 # Format: "provider:Font Name:weight"  (provider: bunny | google)
 # ──────────────────────────────────
-font-body: "bunny:Cormorant Garamond:500"
+font-body: "bunny:EB Garamond:400"
 font-heading: "bunny:Cormorant Garamond:700"
 font-size: 1.05        # unitless multiplier (1.0 = 16px base)
 line-height: 1.60      # unitless multiplier
