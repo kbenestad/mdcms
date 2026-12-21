@@ -1,0 +1,77 @@
+# mdcms theme v0.6.0
+# mdcms theme — broadsheet
+# All-serif editorial. Paper white, conservative navy accent.
+
+# ──────────────────────────────────
+# Colours
+# ──────────────────────────────────
+palette:
+  light:
+    primary: "#1F3A6B"
+    surface: "#F4F2EC"
+    page: "#FFFFFF"
+    ink: "#121212"
+    ink-muted: "#5E5A54"
+    heading: "#121212"
+  dark:
+    primary: "#8AA8D9"
+    surface: "#1C1A18"
+    page: "#121110"
+    ink: "#F2EFE8"
+    ink-muted: "#9C988F"
+    heading: "#F2EFE8"
+
+
+# ──────────────────────────────────
+# Semantic colours
+# colours-semantic applies to both modes.
+# colours-semantic-dark overrides for dark mode only.
+# ──────────────────────────────────
+colours-semantic:
+  info: "#1F3A6B"
+  warning: "#9C5B12"
+  success: "#2F6B3C"
+  error: "#B3001B"
+
+colours-semantic-dark:
+  info: "#80A0DA"
+  warning: "#EEB16D"
+  success: "#89D299"
+  error: "#FF5C74"
+
+# ──────────────────────────────────
+# Callout defaults
+# primary-colour matches colours-semantic (light mode).
+# ──────────────────────────────────
+callouts:
+  info:
+    icon: info
+    primary-colour: "#1F3A6B"
+    background-colour: "#1F3A6B"
+  warning:
+    icon: warning
+    primary-colour: "#9C5B12"
+    background-colour: "#9C5B12"
+  success:
+    icon: success
+    primary-colour: "#2F6B3C"
+    background-colour: "#2F6B3C"
+  error:
+    icon: error
+    primary-colour: "#B3001B"
+    background-colour: "#B3001B"
+
+# ──────────────────────────────────
+# Typography
+# Format: "provider:Font Name:weight"  (provider: bunny | google)
+# ──────────────────────────────────
+font-body: "bunny:Newsreader:400"
+font-heading: "bunny:Newsreader:700"
+font-size: 1.05        # unitless multiplier (1.0 = 16px base)
+line-height: 1.55      # unitless multiplier
+
+# ──────────────────────────────────
+# Layout
+# ──────────────────────────────────
+main-width: 74em
+nav-width: 20em

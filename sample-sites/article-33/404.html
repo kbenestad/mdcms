@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Redirecting…</title>
+<script>
+  // SPA routing for GitHub Pages: the server returns this 404 page for any path
+  // it can't resolve. We encode the intended path as ?_route= and redirect to the
+  // app root so index.html can pick it up and render the right page.
+  (function () {
+    var path = window.location.pathname;
+    var search = window.location.search;
+    var hash = window.location.hash;
+
+    // The app root is the deepest folder on this path that holds config.yml.
+    // A path's depth alone can't tell a project site (owner.github.io/repo/)
+    // from a user/org site (owner.github.io/) with a nested route, so probe.
+    var parts = path.split('/').slice(1, -1);
+    var candidates = [];
+    for (var i = parts.length; i > 0; i--) {
+      candidates.push('/' + parts.slice(0, i).join('/') + '/');
+    }
+
+    function go(base) {
+      var route = '/' + path.slice(base.length);
+      var qs = '_route=' + encodeURIComponent(route);
+      if (search) qs += '&' + search.slice(1);
+      window.location.replace(window.location.origin + base + '?' + qs + hash);
+    }
+
+    function probe(i) {
+      if (i >= candidates.length) return go('/');
+      fetch(candidates[i] + 'config.yml', { method: 'HEAD', cache: 'no-store' })
+        .then(function (r) { r.ok ? go(candidates[i]) : probe(i + 1); })
+        .catch(function () { probe(i + 1); });
+    }
+    probe(0);
+  })();
+</script>
+</head>
+<body></body>
+</html>

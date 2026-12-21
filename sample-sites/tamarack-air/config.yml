@@ -1,0 +1,45 @@
+# CURRENT VERSION: 0.18.1 - 21 December 2026
+# Tamarack Air — sample site: a small bush airline.
+# Categories do two jobs here, each scoped to one nav section:
+#   airfields (pel, cwl, mrh, tsk, hlr) — only in the "destinations" section
+#   aircraft types (c208, dhc2, dhc6)   — only in the "fleet" section
+# Everywhere else the site shows the default category, "Overview".
+sitename: Tamarack Air
+sitedescription: Scheduled and charter flights across the Ellery Lakes country since 1974.
+navigation: topbar
+theme: theme.yml
+search: true
+default-theme: light
+footer: "Tamarack Air Ltd · Port Ellery Airport · Tickets at the check-in counter · bookings@tamarack-air.example"
+
+categories-use: yes
+default-category:
+  code: overview
+  name: Overview
+categories:
+  - code: pel
+    name: Port Ellery (PEL)
+    section-id: destinations
+  - code: cwl
+    name: Coldwater Lake (CWL)
+    section-id: destinations
+  - code: mrh
+    name: Marten Ridge (MRH)
+    section-id: destinations
+  - code: tsk
+    name: Tasker Bay (TSK)
+    section-id: destinations
+  - code: hlr
+    name: High Larch Mine (HLR)
+    section-id: destinations
+  - code: c208
+    name: Cessna 208 Caravan
+    section-id: fleet
+  - code: dhc2
+    name: DHC-2 Beaver
+    section-id: fleet
+  - code: dhc6
+    name: DHC-6 Twin Otter
+    section-id: fleet
+categories-sectionnames: same
+categories-selecttext: "Showing"

@@ -4,4 +4,4 @@ Changes merged into `development` that have not yet been released to `main`.
 
 ---
 
-_Nothing unreleased — v0.18.1 was merged to `main` on 21 December 2026._
+_Nothing unreleased — the three new sample sites were merged to `main` on 21 December 2026 (no CLI change, so no version bump)._
