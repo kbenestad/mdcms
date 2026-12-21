@@ -119,24 +119,3 @@ def test_sample_site_builds(tmp_path, name):
     build(dest)
     yaml.safe_load((dest / "nav.yml").read_text(encoding="utf-8"))
     json.loads((dest / "search.json").read_text(encoding="utf-8"))
-
-
-def test_recipe_translations_are_listed_in_nav(site):
-    with (site / "config.yml").open("a", encoding="utf-8") as f:
-        f.write(
-            "\ncategories-use: yes\n"
-            "default-category:\n  code: en\n  name: English\n"
-            "categories:\n  - code: nb\n    name: Norsk\n  - code: de\n    name: Deutsch\n"
-        )
-    (site / "pages" / "soup.md").write_text(
-        "---\ntitle: Soup\n---\nNote: not a translation.\n\n"
-        "```mdcms recipe\nserves: 2\nLeek;1;stick;sticks\nnb: Purre;stang;stenger\nxx: unknown code\n```\n",
-        encoding="utf-8")
-    # A de variant file exists, so de is a variant, not a translation.
-    (site / "pages" / "soup.de.md").write_text(
-        "---\ntitle: Suppe\n---\n```mdcms\nrecipe\nLauch;1\nde: Lauch\n```\n", encoding="utf-8")
-    build(site)
-    nav = yaml.safe_load((site / "nav.yml").read_text(encoding="utf-8"))
-    soup = next(p for p in nav["pages"] if p["file"] == "pages/soup.md")
-    assert soup["translations"] == ["nb"]
-    assert "de" in soup["variants"]

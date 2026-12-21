@@ -375,13 +375,9 @@ Shows a recipe box: how many people the recipe serves, an "Ingredients" heading,
 ```mdcms recipe
 serves: 4
 Wheat flour;500;gram;grams
-nb: Hvetemel;gram
 Egg;1;egg;eggs
-nb: Egg;egg;egg
 Milk;0.5;litre;litres
-nb: Melk;liter
 Butter for frying
-nb: Smør til steking
 ```
 ````
 
@@ -402,18 +398,7 @@ name;quantity;unit singular;unit plural
 - Units are optional. Give none (`Eggs;2`), one (`Flour;500;g`, used for every quantity), or two (`Egg;1;egg;eggs`).
 - With two units, the singular is used only when the quantity is exactly 1 (`1`, `1.0`, `1,0`). Every other quantity, including `0.5` and `1/2`, takes the plural.
 
-**Translations (categories).** A line that starts with a category code and a colon translates the ingredient line above it:
-
-```
-<category code>: name;unit singular;unit plural
-```
-
-- There is no quantity field: the quantity comes from the ingredient line.
-- An empty unit field keeps the unit of the ingredient line. With one unit given, that unit is used for every quantity.
-- The ingredient line itself is the text for `default-category` and for every category that has no translation line.
-- The code must be declared in `config.yml`. Otherwise the line is read as a new ingredient.
-
-**When translation lines are used.** A reader in category `nb` sees the `nb:` lines whenever they exist. Other categories see the ingredient line. `mdcms build` lists the codes a page translates under `translations:` in `nav.yml`. On such a page, a reader in `nb` stays in `nb`: the page shows in the `nb` nav and the base file is loaded, without `notfoundmessage` and without a `.nb.md` file. Only the recipe block is translated; the rest of the page stays in the base language. If the page has a variant file (`soup.nb.md`), the variant is shown and its own block is used. Run `mdcms build` after you add a translation line.
+**Categories.** The block has no per-category lines. Translate the recipe in a page variant (`pancakes.nb.md`) with its own `recipe` block.
 
 **Labels.** "This serves {n} people" and "Ingredients" come from the `recipe-serves` and `recipe-ingredients` keys of `ui-labels:` in `config.yml`. Give per-category text there. The `{n}` placeholder lets each language put the number where its grammar wants it.
 
