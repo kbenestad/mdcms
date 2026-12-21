@@ -1079,6 +1079,18 @@ a.pagination-link:hover { background: var(--nav-hover-bg); color: var(--font-col
   background: var(--bg-nav);
 }
 .mdcms-recipe-serves { margin: 0 0 0.75rem; }
+.mdcms-recipe-input {
+  width: 4em;
+  margin: 0 0.15em;
+  padding: 0.15em 0.3em;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  color: inherit;
+  background: var(--bg-main);
+  border: 1px solid var(--divider);
+  border-radius: 4px;
+}
 .mdcms-recipe-heading {
   margin: 0 0 0.5rem;
   font-size: 0.8rem;
@@ -3779,7 +3791,50 @@ function fmtDatetime(dtStr) {
 
   // ─── Recipe tag (```mdcms recipe) ─────────────────────────
   // `serves: 4`, then one ingredient per line: `name;quantity;unit;unit plural`.
+  // A numeric `serves` becomes a number field; changing it rescales every
+  // quantity the renderer can read (12, 0.5, 0,5, 1/2, 1 1/2, 2-3).
   // Translate with a page variant file, not inside the block.
+  var RECIPE_FRACTIONS = [[0, ''], [1 / 8, '1/8'], [1 / 4, '1/4'], [1 / 3, '1/3'], [1 / 2, '1/2'], [2 / 3, '2/3'], [3 / 4, '3/4'], [1, '']];
+
+  // "1 1/2" → 1.5, "0,5" → 0.5, "12" → 12; anything else → null.
+  function parseRecipeNumber(t) {
+    var m = t.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+    if (m && +m[3]) return +m[1] + m[2] / m[3];
+    m = t.match(/^(\d+)\/(\d+)$/);
+    if (m && +m[2]) return m[1] / m[2];
+    return /^\d+([.,]\d+)?$|^[.,]\d+$/.test(t) ? Number(t.replace(',', '.')) : null;
+  }
+
+  // Written as a fraction → nearest eighth, quarter or third ("1 1/2");
+  // otherwise a decimal with at most two places and the given separator.
+  function formatRecipeNumber(v, asFraction, sep) {
+    if (asFraction) {
+      var whole = Math.floor(v), best = RECIPE_FRACTIONS[0];
+      RECIPE_FRACTIONS.forEach(function(f) { if (Math.abs(v - whole - f[0]) < Math.abs(v - whole - best[0])) best = f; });
+      if (best[0] === 1) { whole += 1; best = RECIPE_FRACTIONS[0]; }
+      if (!whole && !best[1]) return String(Math.round(v * 100) / 100);
+      return [whole || '', best[1]].filter(Boolean).join(' ');
+    }
+    return String(Math.round(v * 100) / 100).replace('.', sep);
+  }
+
+  // Returns { text, value } for the quantity times `factor`. value is the
+  // number that picks singular or plural (null for a range or free text).
+  function scaleRecipeQuantity(qty, factor) {
+    var parts = qty.split(/\s*[-\u2013]\s*/);
+    var nums = parts.map(parseRecipeNumber);
+    if (!qty || parts.length > 2 || nums.some(function(n) { return n === null; })) {
+      return { text: qty, value: parts.length === 1 ? parseRecipeNumber(qty) : null };
+    }
+    // The writer's own separator; for whole numbers, the page language's.
+    var sep = /\d,\d/.test(qty) ? ',' : /\d\.\d/.test(qty) ? '.'
+      : (new Intl.NumberFormat(activeCategoryLang()).format(1.5).match(/1(\D)5/) || [0, '.'])[1];
+    var texts = nums.map(function(n, i) {
+      return factor === 1 ? parts[i] : formatRecipeNumber(n * factor, parts[i].indexOf('/') !== -1, sep);
+    });
+    return { text: texts.join('-'), value: nums.length === 1 ? Math.round(nums[0] * factor * 100) / 100 : null };
+  }
+
   function renderRecipeTag(container, tag) {
     var items = (tag.body || '').split('\n').map(function(l) { return l.trim(); }).filter(Boolean).map(function(line) {
       var f = line.split(';').map(function(x) { return x.trim(); });
@@ -3791,21 +3846,44 @@ function fmtDatetime(dtStr) {
     }
     function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     var box = el('div', { className: 'mdcms-recipe' });
-    if (tag.options.serves) {
-      box.appendChild(el('p', { className: 'mdcms-recipe-serves', textContent: uiLabel('recipe-serves', { n: tag.options.serves }) }));
+    var serves = String(tag.options.serves || '').trim();
+    var base = /^\d+$/.test(serves) && +serves > 0 ? +serves : null;
+    if (serves) {
+      var line = el('p', { className: 'mdcms-recipe-serves' });
+      if (base) {
+        // The label's text either side of {n}, with the number field in between.
+        var label = uiLabel('recipe-serves', { n: '\u0000' }).split('\u0000');
+        var input = el('input', { type: 'number', min: '1', step: '1', value: String(base),
+          className: 'mdcms-recipe-input', 'aria-label': label.join(String(base)).trim() });
+        input.addEventListener('input', function() {
+          var n = parseInt(input.value, 10);
+          if (n > 0) draw(n / base);
+        });
+        line.appendChild(document.createTextNode(label[0]));
+        line.appendChild(input);
+        line.appendChild(document.createTextNode(label.slice(1).join('')));
+      } else {
+        line.textContent = uiLabel('recipe-serves', { n: serves });
+      }
+      box.appendChild(line);
     }
     box.appendChild(el('p', { className: 'mdcms-recipe-heading', textContent: uiLabel('recipe-ingredients') }));
-    var ul = el('ul', { className: 'mdcms-recipe-list' });
-    items.forEach(function(it) {
-      // Singular only for exactly 1 ("1", "1.0", "1,0"); "1/2", "1-2" and 0.5 take the plural.
-      var unit = Number(it.qty.replace(',', '.')) === 1 ? it.one : it.many;
-      var amount = [it.qty, unit].filter(Boolean).join(' ');
-      var li = el('li');
-      li.innerHTML = (amount ? '<span class="mdcms-recipe-amount">' + esc(amount) + '</span> ' : '')
-        + '<span class="mdcms-recipe-name">' + tableCellHtml(it.name) + '</span>';
-      ul.appendChild(li);
-    });
+    var ul = el('ul', { className: 'mdcms-recipe-list', 'aria-live': 'polite' });
     box.appendChild(ul);
+    function draw(factor) {
+      ul.innerHTML = '';
+      items.forEach(function(it) {
+        var q = scaleRecipeQuantity(it.qty, factor);
+        // Singular only for exactly 1; 1/2, 2-3 and 0.5 take the plural.
+        var unit = q.value === 1 ? it.one : it.many;
+        var amount = [q.text, unit].filter(Boolean).join(' ');
+        var li = el('li');
+        li.innerHTML = (amount ? '<span class="mdcms-recipe-amount">' + esc(amount) + '</span> ' : '')
+          + '<span class="mdcms-recipe-name">' + tableCellHtml(it.name) + '</span>';
+        ul.appendChild(li);
+      });
+    }
+    draw(1);
     container.replaceWith(box);
   }
 
