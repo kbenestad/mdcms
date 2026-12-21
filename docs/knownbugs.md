@@ -102,6 +102,12 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Fixed in development (not yet released)
 
+_Nothing yet._
+
+---
+
+## Fixed in v0.18.1
+
 ### `mdcms fetch-deps` crashes immediately (`NameError`)
 
 **Symptom:** Running `mdcms fetch-deps [name]` or `mdcms fetch-deps --path <path>` aborts with `NameError: name 'CDN_DEPS' is not defined`. The offline-bundling command is completely non-functional, so a site cannot host its libraries or theme fonts itself.
