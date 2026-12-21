@@ -62,9 +62,10 @@ callouts:
 # ──────────────────────────────────
 # Typography
 # Format: "provider:Font Name:weight"  (provider: bunny | google)
+# Thai faces: Sarabun (a national font) for text, Prompt (Cadson Demak, Bangkok) for headings.
 # ──────────────────────────────────
-font-body: "bunny:IBM Plex Sans:300"
-font-heading: "bunny:IBM Plex Sans:600"
+font-body: "bunny:Sarabun:400"
+font-heading: "bunny:Prompt:600"
 font-size: 1.00        # unitless multiplier (1.0 = 16px base)
 line-height: 1.70      # unitless multiplier
 

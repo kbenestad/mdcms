@@ -62,9 +62,10 @@ callouts:
 # ──────────────────────────────────
 # Typography
 # Format: "provider:Font Name:weight"  (provider: bunny | google)
+# Titillium Web: made at the Accademia di Belle Arti di Urbino, common on Italian public sites.
 # ──────────────────────────────────
-font-body: "bunny:IBM Plex Sans:300"
-font-heading: "bunny:IBM Plex Sans:600"
+font-body: "bunny:Titillium Web:400"
+font-heading: "bunny:Titillium Web:700"
 font-size: 1.00        # unitless multiplier (1.0 = 16px base)
 line-height: 1.70      # unitless multiplier
 

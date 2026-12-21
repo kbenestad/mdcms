@@ -75,7 +75,7 @@ callouts:
 # TTF) if you want to swap them in yourself.
 # ──────────────────────────────────
 font-body: "bunny:IBM Plex Mono:400"
-font-heading: "google:Workbench:400"
+font-heading: "bunny:Workbench:400"
 font-size: 1.00
 line-height: 1.45
 
