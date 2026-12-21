@@ -19,6 +19,9 @@ library before opening it.
 | `modern-philosophy/` | sidebar | Source Serif 4 | Long-form textbook with nested sidebar sections |
 | `velox-docs/` | sidebar | Noto Sans | Developer documentation; a 5,376-row benchmark CSV in a `mdcms table` |
 | `wandering-algorithm/` | sidebar | Lora / Playfair Display | A novel, chapter by chapter |
+| `tamarack-air/` | topbar | Overpass | Bush airline: routes, schedule, tickets at the counter, investor relations. Scoped categories: airfields in *Airfields*, aircraft types in *Fleet* |
+| `brenmoor-council/` | sidebar | Source Sans 3 / Merriweather | Local council ordinances. Date categories: each date is the version in force from that day, past or upcoming |
+| `article-33/` | sidebar | Newsreader | Refugee law journal. Date categories: each past issue is a dated version of the home page, with a table of articles |
 
 Fonts are set in each site's `theme.yml` and load from [Bunny Fonts](https://fonts.bunny.net)
 (run by bunny.net, an EU company). Every font listed is under the SIL Open Font

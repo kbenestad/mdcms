@@ -12,6 +12,16 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 ## Open bugs
 
+### The category selector shows when it offers only one choice
+
+**Symptom:** On a site whose categories are all scoped (`section-id:`), pages outside those sections still show the category bar, with the default category as its only choice. Seen on the `tamarack-air` sample site: Home, Routes and Contact show "Showing: Overview" with nothing else to pick.
+
+**Root cause:** `buildCategoryBar()` in `app/index.html` builds the bar whenever `categoriesUse` is on and `categoriesList` is not empty. It does not count how many categories the current page actually offers.
+
+**Fix (not yet done):** Hide the bar (or leave it out) when the page offers only one category, and show it again on navigation to a page that offers more.
+
+---
+
 ### A footnote marker inside an inline code span becomes a real footnote
 
 **Symptom:** Writing the footnote syntax in an inline code span, for example `` `^[text]` `` to document it, does not show the code. The renderer replaces it with a footnote number and adds "text" to the footnote list. In a `mdcms table` cell the raw `<sup>` HTML shows inside the code span instead. Found while writing the showcase *What's new* table.
@@ -76,7 +86,7 @@ Every bug found in MD-CMS, open or fixed, with its symptom, root cause, and fix.
 
 **Root cause:** `loadFonts()` in `app/index.html` resolves each font as `src['font-body'] || config['font-body']` (and the same for heading and code), where `src` is the theme. The theme value wins whenever it is present; `config.yml` is only a fallback. Same class of defect as the `nav-width`/`main-width` bug fixed below, but in a different function.
 
-**Fix (not yet done):** Decide which file wins. To match the documentation, reverse the precedence in `loadFonts()` to `config[...] || src[...]` for all three fonts (keep the `font-heading` / `font-title` alias), then re-sync the nine `sample-sites/*/index.html`. The alternative is to keep the code and change `docs/reference-config.md` to say `config.yml` fonts are a fallback only.
+**Fix (not yet done):** Decide which file wins. To match the documentation, reverse the precedence in `loadFonts()` to `config[...] || src[...]` for all three fonts (keep the `font-heading` / `font-title` alias), then re-sync every `sample-sites/*/index.html`. The alternative is to keep the code and change `docs/reference-config.md` to say `config.yml` fonts are a fallback only.
 
 ---
 

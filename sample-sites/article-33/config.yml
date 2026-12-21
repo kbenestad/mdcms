@@ -1,0 +1,19 @@
+# CURRENT VERSION: 0.18.1 - 21 December 2026
+# Article 33 — sample site: a small independent law journal.
+# The home page has one dated variant per past issue (home.YYYYMMDD.md).
+# home.md is the current issue (default category "Current issue").
+sitename: Article 33
+sitedescription: An independent, open-access journal of refugee law.
+navigation: sidebar
+theme: theme.yml
+search: true
+default-theme: light
+footer: "Article 33 · ISSN 0000-0000 (sample) · Articles under CC BY 4.0 · editors@article33.example"
+
+categories-use: yes
+categories-dates: yes
+default-category:
+  code: current
+  name: Current issue
+categories-sectionnames: same
+categories-selecttext: "Issue"

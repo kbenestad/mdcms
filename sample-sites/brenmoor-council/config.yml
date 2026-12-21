@@ -1,0 +1,20 @@
+# CURRENT VERSION: 0.18.1 - 21 December 2026
+# Brenmoor District Council — sample site: local ordinances with dated versions.
+# categories-dates turns ordinance.YYYYMMDD.md into the version of that
+# ordinance in force from that date. The file without a date is the text in
+# force today (the default category, "In force today").
+sitename: Brenmoor District Council
+sitedescription: Local ordinances, council decisions and services for the Brenmoor district.
+navigation: sidebar
+theme: theme.yml
+search: true
+default-theme: light
+footer: "Brenmoor District Council · Town Hall, Market Square 1, Brenmoor · ordinances@brenmoor.example"
+
+categories-use: yes
+categories-dates: yes
+default-category:
+  code: current
+  name: In force today
+categories-sectionnames: same
+categories-selecttext: "Version"
