@@ -367,6 +367,45 @@ Tuesday,09-17
 
 ---
 
+### Recipe ingredients — `recipe`
+
+Shows a recipe box: how many people the recipe serves, an "Ingredients" heading, and one line per ingredient (quantity, unit, name).
+
+````markdown
+```mdcms recipe
+serves: 4
+Wheat flour;500;gram;grams
+Egg;1;egg;eggs
+Milk;0.5;litre;litres
+Butter for frying
+```
+````
+
+**Keys**
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `serves` | number or text | — | Fills `{n}` in the `recipe-serves` label ("This serves {n} people"). No `serves`, no line. Text such as `4-6` is shown as written. |
+
+**Ingredient lines.** One ingredient per line, fields separated by `;`:
+
+```
+name;quantity;unit singular;unit plural
+```
+
+- `name` is required. It may hold inline Markdown (links, `**bold**`). HTML is shown as text.
+- `quantity` is optional. It is shown exactly as written: `0.5`, `0,5`, `1/2` and `2-3` all work.
+- Units are optional. Give none (`Eggs;2`), one (`Flour;500;g`, used for every quantity), or two (`Egg;1;egg;eggs`).
+- With two units, the singular is used only when the quantity is exactly 1 (`1`, `1.0`, `1,0`). Every other quantity, including `0.5` and `1/2`, takes the plural.
+
+**Categories.** The block has no per-category lines. Translate the recipe in a page variant (`pancakes.nb.md`) with its own `recipe` block.
+
+**Labels.** "This serves {n} people" and "Ingredients" come from the `recipe-serves` and `recipe-ingredients` keys of `ui-labels:` in `config.yml`. Give per-category text there. The `{n}` placeholder lets each language put the number where its grammar wants it.
+
+**Limits.** Quantities do not scale (no servings control). Two unit forms only: languages with more plural forms (Polish, Russian, Arabic) get the plural form for every quantity except 1.
+
+---
+
 ## Markdown features
 
 Standard CommonMark plus GFM (GitHub-flavoured) extensions:
