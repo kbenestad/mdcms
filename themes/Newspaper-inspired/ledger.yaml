@@ -1,29 +1,25 @@
 # mdcms theme v0.6.0
 # mdcms theme — ledger
-# Styled after the Financial Times: the salmon paper (#FFF1E5), warm black
-# ink (#33302E), teal links (#0D7680) and claret for alerts, with a darker
-# wheat tone for the nav.
+# Serif headlines, sans body. Paper white with a hint of salmon in the chrome.
 
 # ──────────────────────────────────
 # Colours
 # ──────────────────────────────────
 palette:
   light:
-    primary: "#0D7680"
-    surface: "#F2DFCE"
-    page: "#FFF1E5"
-    ink: "#33302E"
-    ink-muted: "#66605C"
-    divider: "#E6D9CE"
-    heading: "#33302E"
+    primary: "#1A1A1A"
+    surface: "#FBEFE9"
+    page: "#FFFFFF"
+    ink: "#1A1A1A"
+    ink-muted: "#5C564B"
+    heading: "#1A1A1A"
   dark:
-    primary: "#5DC4CE"
-    surface: "#262A33"
-    page: "#1A1D23"
-    ink: "#F2DFCE"
-    ink-muted: "#B8ADA3"
-    divider: "#3A3F4A"
-    heading: "#FFF1E5"
+    primary: "#F4D9CE"
+    surface: "#2A1F1A"
+    page: "#1A1714"
+    ink: "#F4EAE0"
+    ink-muted: "#A89B8E"
+    heading: "#F4EAE0"
 
 
 # ──────────────────────────────────
@@ -32,16 +28,16 @@ palette:
 # colours-semantic-dark overrides for dark mode only.
 # ──────────────────────────────────
 colours-semantic:
-  info: "#0F5499"
-  warning: "#96561A"
-  success: "#00804B"
-  error: "#990F3D"
+  info: "#2B5797"
+  warning: "#A35A0F"
+  success: "#2F6B3C"
+  error: "#9B1B1B"
 
 colours-semantic-dark:
-  info: "#7FB2E5"
-  warning: "#F0B37A"
-  success: "#6FD3A0"
-  error: "#F07A9C"
+  info: "#80A5DB"
+  warning: "#F1AE6A"
+  success: "#89D299"
+  error: "#E77474"
 
 # ──────────────────────────────────
 # Callout defaults
@@ -50,29 +46,27 @@ colours-semantic-dark:
 callouts:
   info:
     icon: info
-    primary-colour: "#0F5499"
-    background-colour: "#0F5499"
+    primary-colour: "#2B5797"
+    background-colour: "#2B5797"
   warning:
     icon: warning
-    primary-colour: "#96561A"
-    background-colour: "#96561A"
+    primary-colour: "#A35A0F"
+    background-colour: "#A35A0F"
   success:
     icon: success
-    primary-colour: "#00804B"
-    background-colour: "#00804B"
+    primary-colour: "#2F6B3C"
+    background-colour: "#2F6B3C"
   error:
     icon: error
-    primary-colour: "#990F3D"
-    background-colour: "#990F3D"
+    primary-colour: "#9B1B1B"
+    background-colour: "#9B1B1B"
 
 # ──────────────────────────────────
 # Typography
 # Format: "provider:Font Name:weight"  (provider: bunny | google)
-# The FT's own fonts (Financier Display, Metric) are not open.
-# Newsreader stands in for Financier Display in headlines. The FT's
-# Origami type system pairs Financier with Georgia; Gelasio matches Georgia.
-font-body: "bunny:Gelasio:400"
-font-heading: "bunny:Newsreader:600"
+# ──────────────────────────────────
+font-body: "bunny:Source Sans 3:400"
+font-heading: "bunny:Instrument Serif:400"
 font-size: 1.00        # unitless multiplier (1.0 = 16px base)
 line-height: 1.60      # unitless multiplier
 
