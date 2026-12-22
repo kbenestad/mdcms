@@ -1,25 +1,29 @@
 # mdcms theme v0.6.0
 # mdcms theme — ledger
-# Serif headlines, sans body. Paper white with a hint of salmon in the chrome.
+# Styled after a printed academic journal: one serif family made for
+# scientific publishing, a white page, a narrow reading column, headings in
+# ink and links in a sober Oxford blue.
 
 # ──────────────────────────────────
 # Colours
 # ──────────────────────────────────
 palette:
   light:
-    primary: "#1A1A1A"
-    surface: "#FBEFE9"
+    primary: "#1F4E8C"
+    surface: "#F6F6F3"
     page: "#FFFFFF"
-    ink: "#1A1A1A"
-    ink-muted: "#5C564B"
-    heading: "#1A1A1A"
+    ink: "#1B1B1B"
+    ink-muted: "#5E5E5E"
+    divider: "#DADAD5"
+    heading: "#1B1B1B"
   dark:
-    primary: "#F4D9CE"
-    surface: "#2A1F1A"
-    page: "#1A1714"
-    ink: "#F4EAE0"
-    ink-muted: "#A89B8E"
-    heading: "#F4EAE0"
+    primary: "#8FB3E8"
+    surface: "#1C1D20"
+    page: "#151618"
+    ink: "#E8E6E1"
+    ink-muted: "#A3A19C"
+    divider: "#34353A"
+    heading: "#F2F0EB"
 
 
 # ──────────────────────────────────
@@ -64,14 +68,15 @@ callouts:
 # ──────────────────────────────────
 # Typography
 # Format: "provider:Font Name:weight"  (provider: bunny | google)
-# ──────────────────────────────────
-font-body: "bunny:Source Sans 3:400"
-font-heading: "bunny:Instrument Serif:400"
+# STIX Two Text was made by the STI Pub consortium of scientific publishers
+# for journal text and pairs with STIX Two Math. One family, as in print.
+font-body: "bunny:STIX Two Text:400"
+font-heading: "bunny:STIX Two Text:700"
 font-size: 1.00        # unitless multiplier (1.0 = 16px base)
-line-height: 1.60      # unitless multiplier
+line-height: 1.55      # unitless multiplier
 
 # ──────────────────────────────────
 # Layout
 # ──────────────────────────────────
-main-width: 76em
+main-width: 48em
 nav-width: 20em
